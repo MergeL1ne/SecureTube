@@ -86,7 +86,7 @@ DEFAULTS = {
     "geometry": "",
     "theme": "securetube",
     "accent": "",
-    "lang": "ru",
+    "lang": "en",
 }
 CHOICES = {
     "storage_mode": ("copy", "link"),

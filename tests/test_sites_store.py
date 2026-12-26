@@ -64,7 +64,7 @@ class Catalog(unittest.TestCase):
             for d in s.allow: self.assertFalse(sp.is_tracker(d)); self.assertIn(d.count("."), (1, 2), d)
     def test_install_site_manifest_and_remove(self):
         p = self.root / "m.json"; p.write_text(json.dumps(MANIFEST), encoding="utf-8"); n = len(self.m.sites)
-        self.assertEqual(self.m.install_file(p), ["сайт «Демо»"]); self.assertEqual(len(self.m.sites), n + 1)
+        self.assertEqual(self.m.install_file(p), ['site "Демо"']); self.assertEqual(len(self.m.sites), n + 1)
         self.assertTrue((self.root / "user/sites/demo.json").exists())
         self.assertTrue(self.m.remove("site", "demo")); self.assertNotIn("demo", self.m.sites)
         self.assertFalse(self.m.remove("site", "wikipedia-ru"))

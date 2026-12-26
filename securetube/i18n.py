@@ -4,7 +4,7 @@ from .i18n_en import EN as _EN
 
 LANGUAGES = ("ru", "en")
 LANGUAGE_NAMES = {"ru": "Русский", "en": "English"}
-DEFAULT_LANGUAGE = "ru"
+DEFAULT_LANGUAGE = "en"
 
 _current = DEFAULT_LANGUAGE
 

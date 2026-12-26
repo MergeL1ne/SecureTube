@@ -78,20 +78,24 @@ class T(unittest.TestCase):
         c.settings.set("storage_mode", "rm -rf"); self.assertEqual(c.settings.get("storage_mode"), "copy")
         c.settings.set("idle_lock_min", True); self.assertEqual(c.settings.get("idle_lock_min"), 5)
         c.settings.set("autoplay_next", "yes"); self.assertEqual(c.settings.get("autoplay_next"), True)
-        c.settings.set("lang", "en"); self.assertEqual(c.settings.get("lang"), "en")
-        c.settings.set("lang", "de"); self.assertEqual(c.settings.get("lang"), "ru")
+        c.settings.set("lang", "ru"); self.assertEqual(c.settings.get("lang"), "ru")
+        c.settings.set("lang", "de"); self.assertEqual(c.settings.get("lang"), "en")
+        c2 = Core(self.root); c2.load(); self.assertEqual(c2.settings.get("lang"), "en")
     def test_i18n_switches_language(self):
         from securetube import i18n, sitepolicy as sp
+        self.assertEqual(i18n.get_language(), "en")
+        self.assertEqual(util.fmt_size(1536), "1.5 KB")
+        self.assertEqual(i18n.tr("Что-то пошло не так"), "Something went wrong")
         old = i18n.get_language()
         try:
-            i18n.set_language("en")
-            self.assertEqual(util.fmt_size(1536), "1.5 KB")
-            self.assertEqual(util.fmt_total(3 * 3600000 + 12 * 60000), "3 h 12 min")
-            self.assertEqual(i18n.tr("Что-то пошло не так"), "Something went wrong")
+            i18n.set_language("ru")
+            self.assertEqual(util.fmt_size(1536), "1.5 КБ")
+            self.assertEqual(util.fmt_total(3 * 3600000 + 12 * 60000), "3 ч 12 мин")
+            self.assertEqual(i18n.tr("Что-то пошло не так"), "Что-то пошло не так")
             self.assertEqual(i18n.tr("Нет такого ключа"), "Нет такого ключа")
             site = sp.new_site("Demo", "https://example.com", js=False)
-            self.assertIn("disabled", "\n".join(sp.describe_permissions(site)))
-            i18n.set_language("xx"); self.assertEqual(i18n.get_language(), "ru")
+            self.assertIn("выключен", "\n".join(sp.describe_permissions(site)))
+            i18n.set_language("xx"); self.assertEqual(i18n.get_language(), "en")
         finally:
             i18n.set_language(old)
     def test_item_normalization_drops_garbage(self):
@@ -177,7 +181,7 @@ class T(unittest.TestCase):
         old = importer.MIN_FREE; importer.MIN_FREE = 10 ** 18
         try:
             with self.assertRaises(importer.ImportFailed) as cm: importer.import_one(src, c.library.orig_set(), "copy", c.media_dir(), False, lambda f: None, lambda: False)
-            self.assertIn("места", str(cm.exception)); self.assertEqual(list(c.media_dir().iterdir()), [])
+            self.assertIn("disk space", str(cm.exception)); self.assertEqual(list(c.media_dir().iterdir()), [])
         finally: importer.MIN_FREE = old
 
     def test_scan(self):
@@ -188,11 +192,11 @@ class T(unittest.TestCase):
         self.assertLess(got.index("z2.mkv"), got.index("z10.mp4"))
     def test_formatters(self):
         self.assertEqual(util.fmt_ms(65000), "1:05"); self.assertEqual(util.fmt_ms(3725000), "1:02:05"); self.assertEqual(util.fmt_ms(-5), "0:00")
-        self.assertEqual(util.fmt_size(1536), "1.5 КБ"); self.assertEqual(util.fmt_size(10), "10 Б")
+        self.assertEqual(util.fmt_size(1536), "1.5 KB"); self.assertEqual(util.fmt_size(10), "10 B")
         self.assertEqual(util.plural(1, ("день", "дня", "дней")), "день"); self.assertEqual(util.plural(3, ("день", "дня", "дней")), "дня")
         self.assertEqual(util.plural(11, ("день", "дня", "дней")), "дней"); self.assertEqual(util.plural(22, ("день", "дня", "дней")), "дня")
-        now = time.time(); self.assertEqual(util.fmt_added(now), "сегодня"); self.assertEqual(util.fmt_added(now - 86400 * 3, now), "3 дня назад")
-        self.assertEqual(util.clean_title("My_great.video-01.mp4"), "My great video-01"); self.assertEqual(util.fmt_total(3 * 3600000 + 12 * 60000), "3 ч 12 мин")
+        now = time.time(); self.assertEqual(util.fmt_added(now), "today"); self.assertEqual(util.fmt_added(now - 86400 * 3, now), "3 days ago")
+        self.assertEqual(util.clean_title("My_great.video-01.mp4"), "My great video-01"); self.assertEqual(util.fmt_total(3 * 3600000 + 12 * 60000), "3 h 12 min")
 
 
 class Migration(unittest.TestCase):

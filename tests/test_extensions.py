@@ -77,7 +77,7 @@ class T(unittest.TestCase):
 
     def test_install_theme_and_use(self):
         self.m.scan(); n0 = len(self.m.themes); done = self.m.install_file(self.doc(GOOD))
-        self.assertEqual(done, ["тема «Моя»"]); self.assertEqual(len(self.m.themes), n0 + 1)
+        self.assertEqual(done, ['theme "Моя"']); self.assertEqual(len(self.m.themes), n0 + 1)
         self.assertEqual(self.m.theme("mine").source, "user"); self.assertTrue((self.root / "user/themes/mine.json").exists())
         m2 = ex.ExtensionManager(self.root / "user", [ROOT / "extensions"]); m2.scan(); self.assertIn("mine", m2.themes)
     def test_install_normalizes_file(self):

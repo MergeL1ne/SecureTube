@@ -109,7 +109,7 @@ class Sites(unittest.TestCase):
         self.assertFalse(hasattr(s, "evil")); self.assertEqual((s.js, s.persist, s.fullscreen), (True, False, True))
     def test_permission_text_mentions_key_facts(self):
         text = "\n".join(sp.describe_permissions(sp.parse_site({**self.GOOD, "permissions": {"js": False, "persist": True}})))
-        for must in ("ru.wikipedia.org", "wikimedia.org", "выключен", "не шифруются", "камера", "загрузка файлов"): self.assertIn(must, text)
+        for must in ("ru.wikipedia.org", "wikimedia.org", "disabled", "not encrypted", "camera", "file downloads"): self.assertIn(must, text)
 
 
 if __name__ == "__main__":
