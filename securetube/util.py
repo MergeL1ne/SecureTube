@@ -7,6 +7,8 @@ import time
 from pathlib import Path
 from typing import Iterable, List
 
+from .i18n import is_english, tr
+
 VIDEO_EXTS = {".mp4", ".m4v", ".mkv", ".webm", ".mov", ".avi", ".ogv", ".wmv",
               ".flv", ".ts", ".mpg", ".mpeg", ".3gp"}
 _NUM = re.compile(r"(\d+)")
@@ -37,22 +39,29 @@ def fmt_total(ms: int) -> str:
     m = max(0, int(ms) // 60000)
     h, m = divmod(m, 60)
     if h:
-        return f"{h} ч {m} мин"
-    return f"{max(m, 0)} мин"
+        return tr("{h} ч {m} мин", h=h, m=m)
+    return tr("{m} мин", m=max(m, 0))
 
 
 def fmt_size(n: int) -> str:
     n = float(max(0, n))
     for unit in ("Б", "КБ", "МБ", "ГБ"):
         if n < 1024:
-            return f"{n:.0f} {unit}" if unit == "Б" else f"{n:.1f} {unit}"
+            u = tr(unit)
+            return f"{n:.0f} {u}" if unit == "Б" else f"{n:.1f} {u}"
         n /= 1024
-    return f"{n:.1f} ТБ"
+    return f"{n:.1f} {tr('ТБ')}"
 
 
 def fmt_ban(sec: int) -> str:
     h, m = sec // 3600, (sec % 3600) // 60
-    return f"{h} ч {m} мин" if h else f"{max(1, m)} мин"
+    return tr("{h} ч {m} мин", h=h, m=m) if h else tr("{m} мин", m=max(1, m))
+
+
+def _days_word(days: int) -> str:
+    if is_english():
+        return tr("день") if days == 1 else tr("дней")
+    return plural(days, (tr("день"), tr("дня"), tr("дней")))
 
 
 def fmt_added(ts: float, now: float | None = None) -> str:
@@ -61,14 +70,15 @@ def fmt_added(ts: float, now: float | None = None) -> str:
         d0 = datetime.date.fromtimestamp(ts)
         days = (datetime.date.fromtimestamp(now) - d0).days
     except (ValueError, OSError, OverflowError):
-        return "давно"
+        return tr("давно")
     if days <= 0:
-        return "сегодня"
+        return tr("сегодня")
     if days == 1:
-        return "вчера"
+        return tr("вчера")
     if days < 7:
-        return f"{days} {plural(days, ('день', 'дня', 'дней'))} назад"
-    return f"{d0.day} {_MONTHS[d0.month - 1]} {d0.year}"
+        return tr("{days} {word} назад", days=days, word=_days_word(days))
+    month = tr(_MONTHS[d0.month - 1])
+    return tr("{day} {month} {year}", day=d0.day, month=month, year=d0.year)
 
 
 def clean_title(name: str) -> str:
@@ -90,7 +100,6 @@ def is_video(p: Path) -> bool:
 
 
 def scan(paths: Iterable) -> List[Path]:
-    """Файлы и папки -> список видеофайлов (папки обходятся рекурсивно)."""
     out: List[Path] = []
     seen = set()
 

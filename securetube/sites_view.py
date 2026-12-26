@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractButton, QHBoxLayout, QLabel, QLineEdit, 
 
 from .dialogs import DarkDialog
 from .extensions_view import FlowGrid
+from .i18n import tr
 from .icons import icon
 from .sitepolicy import Site, SiteError, new_site_id, parse_allow, parse_url
 from .theme import C, R, flags, font
@@ -49,10 +50,10 @@ class SiteCard(QAbstractButton):
 
     def _menu(self, pos: QPoint):
         m = QMenu(self)
-        m.addAction(icon("play", C["text"], 18), "Открыть").triggered.connect(self.click)
-        m.addAction(icon("edit", C["text"], 18), "Изменить…").triggered.connect(lambda: self.editRequested.emit(self.site.id))
+        m.addAction(icon("play", C["text"], 18), tr("Открыть")).triggered.connect(self.click)
+        m.addAction(icon("edit", C["text"], 18), tr("Изменить…")).triggered.connect(lambda: self.editRequested.emit(self.site.id))
         m.addSeparator()
-        m.addAction(icon("trash", C["danger"], 18), "Удалить…").triggered.connect(lambda: self.deleteRequested.emit(self.site.id))
+        m.addAction(icon("trash", C["danger"], 18), tr("Удалить…")).triggered.connect(lambda: self.deleteRequested.emit(self.site.id))
         m.exec(self.mapToGlobal(pos))
 
     def enterEvent(self, e):
@@ -96,7 +97,7 @@ class SiteCard(QAbstractButton):
             desc = fm.elidedText(self.site.description, Qt.TextElideMode.ElideRight, int(r.width() - 32) * 2)
             p.setPen(QColor(C["muted"]))
             p.drawText(QRectF(r.left() + 16, r.top() + 72, r.width() - 32, 34), flags(AL.AlignTop, AL.AlignLeft, Qt.TextFlag.TextWordWrap), desc)
-            label = "Подключено" if self.connected else "Подключить"
+            label = tr("Подключено") if self.connected else tr("Подключить")
             p.setFont(font(12, QFont.Weight.DemiBold))
             tw = QFontMetrics(p.font()).horizontalAdvance(label) + 24
             pill = QRectF(r.right() - tw - 12, r.bottom() - 32, tw, 24)
@@ -109,40 +110,39 @@ class SiteCard(QAbstractButton):
             cx, cy = r.left() + 16, r.top() + 78
             chips = []
             if not self.site.js:
-                chips.append(("JavaScript выкл", C["muted"]))
+                chips.append((tr("JavaScript выкл"), C["muted"]))
             if self.site.persist:
-                chips.append(("Вход сохраняется", C["danger"]))
+                chips.append((tr("Вход сохраняется"), C["danger"]))
             if self.site.allow:
-                chips.append((f"+{len(self.site.allow)} доменов", C["accent2"]))
+                chips.append((tr("+{n} доменов", n=len(self.site.allow)), C["accent2"]))
             if not chips:
-                chips.append(("Изолирован", C["ok"]))
+                chips.append((tr("Изолирован"), C["ok"]))
             for text, color in chips[:3]:
                 cx += _chip(p, cx, cy, text, color)
 
 
 class SiteDialog(DarkDialog):
-    """Добавление и правка сайта. Всё вводимое проверяется sitepolicy."""
 
     def __init__(self, parent=None, site: Optional[Site] = None):
         super().__init__(parent)
         self.edit = site
         self.result_site: Optional[Site] = None
         self._ack = False
-        self.setWindowTitle("Изменить сайт" if site else "Новый сайт")
+        self.setWindowTitle(tr("Изменить сайт") if site else tr("Новый сайт"))
         self.setFixedWidth(520)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(28, 24, 28, 22)
         lay.setSpacing(8)
-        t = QLabel("Изменить сайт" if site else "Добавить сайт")
+        t = QLabel(tr("Изменить сайт") if site else tr("Добавить сайт"))
         t.setObjectName("h2")
         lay.addWidget(t)
         self.name = QLineEdit(site.name if site else "")
-        self.name.setPlaceholderText("Название (необязательно)")
+        self.name.setPlaceholderText(tr("Название (необязательно)"))
         self.name.setMaxLength(40)
         self.url = QLineEdit(site.url if site else "")
-        self.url.setPlaceholderText("Адрес, например example.com")
+        self.url.setPlaceholderText(tr("Адрес, например example.com"))
         self.allow = QLineEdit(", ".join(site.allow) if site else "")
-        self.allow.setPlaceholderText("Дополнительные домены через запятую (картинки, видео и т. п.)")
+        self.allow.setPlaceholderText(tr("Дополнительные домены через запятую (картинки, видео и т. п.)"))
         for w in (self.name, self.url, self.allow):
             lay.addWidget(w)
         self.hint = QLabel("")
@@ -150,10 +150,16 @@ class SiteDialog(DarkDialog):
         self.hint.setWordWrap(True)
         self.hint.setMinimumHeight(38)
         lay.addWidget(self.hint)
-        self.sw_js = self._switch(lay, "JavaScript", "Без него большинство современных сайтов не работает, зато безопаснее.", site.js if site else True)
-        self.sw_fs = self._switch(lay, "Полный экран", "Разрешить сайту разворачивать видео на весь экран.", site.fullscreen if site else True)
-        self.sw_persist = self._switch(lay, "Запоминать вход", "Cookie и данные сайта сохраняются на диске БЕЗ шифрования. "
-                                       "Выключено: после закрытия всё забывается.", site.persist if site else False)
+        self.sw_js = self._switch(lay, "JavaScript",
+                                  tr("Без него большинство современных сайтов не работает, зато безопаснее."),
+                                  site.js if site else True)
+        self.sw_fs = self._switch(lay, tr("Полный экран"),
+                                  tr("Разрешить сайту разворачивать видео на весь экран."),
+                                  site.fullscreen if site else True)
+        self.sw_persist = self._switch(lay, tr("Запоминать вход"),
+                                       tr("Cookie и данные сайта сохраняются на диске БЕЗ шифрования. "
+                                          "Выключено: после закрытия всё забывается."),
+                                       site.persist if site else False)
         self.msg = QLabel("")
         self.msg.setObjectName("error")
         self.msg.setWordWrap(True)
@@ -161,9 +167,9 @@ class SiteDialog(DarkDialog):
         lay.addWidget(self.msg)
         row = QHBoxLayout()
         row.addStretch(1)
-        cancel = QPushButton("Отмена")
+        cancel = QPushButton(tr("Отмена"))
         cancel.clicked.connect(self.reject)
-        self.ok = QPushButton("Сохранить" if site else "Добавить")
+        self.ok = QPushButton(tr("Сохранить") if site else tr("Добавить"))
         self.ok.setObjectName("primary")
         self.ok.clicked.connect(self._submit)
         row.addWidget(cancel)
@@ -194,11 +200,11 @@ class SiteDialog(DarkDialog):
         self._ack = False
         text = self.url.text().strip()
         if not text:
-            self.hint.setText("Откроется только этот сайт и его домены. Всё остальное будет заблокировано.")
+            self.hint.setText(tr("Откроется только этот сайт и его домены. Всё остальное будет заблокировано."))
             return
         try:
             p = parse_url(text)
-            self.hint.setText(f"Откроется: {p.host}" + ("\n" + p.warnings[0] if p.warnings else ""))
+            self.hint.setText(tr("Откроется: {host}", host=p.host) + ("\n" + p.warnings[0] if p.warnings else ""))
         except SiteError as e:
             self.hint.setText(str(e))
 
@@ -211,7 +217,7 @@ class SiteDialog(DarkDialog):
             return
         if p.warnings and not self._ack:
             self._ack = True
-            self.msg.setText(p.warnings[0] + "\nЕсли всё верно, нажмите кнопку ещё раз.")
+            self.msg.setText(p.warnings[0] + tr("\nЕсли всё верно, нажмите кнопку ещё раз."))
             return
         name = " ".join(self.name.text().split())[:40] or p.host
         old = self.edit
@@ -242,25 +248,25 @@ class SitesPage(QScrollArea):
         col.setContentsMargins(28, 20, 20, 32)
         col.setSpacing(14)
         self.setWidget(host)
-        title = QLabel("Сайты")
+        title = QLabel(tr("Сайты"))
         title.setObjectName("h1")
-        sub = QLabel("Безопасный просмотр. Каждый сайт открывается в отдельной изолированной вкладке: разрешены только его "
-                     "домены; трекеры, загрузки файлов, камера, геолокация, уведомления и всплывающие окна заблокированы всегда.")
+        sub = QLabel(tr("Безопасный просмотр. Каждый сайт открывается в отдельной изолированной вкладке: разрешены только его "
+                        "домены; трекеры, загрузки файлов, камера, геолокация, уведомления и всплывающие окна заблокированы всегда."))
         sub.setObjectName("muted")
         sub.setWordWrap(True)
         col.addWidget(title)
         col.addWidget(sub)
-        self.warn = QLabel("Для просмотра сайтов нужен компонент QtWebEngine. Он входит в PySide6: выполните "
-                           "«pip install -U PySide6» (или запустите install.bat) и перезапустите программу.")
+        self.warn = QLabel(tr("Для просмотра сайтов нужен компонент QtWebEngine. Он входит в PySide6: выполните "
+                              "«pip install -U PySide6» (или запустите install.bat) и перезапустите программу."))
         self.warn.setObjectName("error")
         self.warn.setWordWrap(True)
         self.warn.hide()
         col.addWidget(self.warn)
         row = QHBoxLayout()
-        self.tabs = Segmented([("mine", "Мои сайты"), ("catalog", "Каталог")])
+        self.tabs = Segmented([("mine", tr("Мои сайты")), ("catalog", tr("Каталог"))])
         self.tabs.setValue("mine")
         self.tabs.changed.connect(self._set_tab)
-        self.b_add = QPushButton("＋  Добавить сайт")
+        self.b_add = QPushButton(tr("＋  Добавить сайт"))
         self.b_add.setObjectName("primary")
         self.b_add.setCursor(Qt.CursorShape.PointingHandCursor)
         self.b_add.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -297,12 +303,12 @@ class SitesPage(QScrollArea):
                 c.deleteRequested.connect(self.deleteSite)
                 cards.append(c)
             self.empty.setVisible(not cards)
-            self.empty.setText("Пока нет сайтов. Нажмите «Добавить сайт» или подключите готовый из каталога.")
+            self.empty.setText(tr("Пока нет сайтов. Нажмите «Добавить сайт» или подключите готовый из каталога."))
         else:
             for s in self._catalog:
                 c = SiteCard(s, catalog=True, connected=s.id in self._connected)
                 c.clicked.connect(lambda _=False, i=s.id: self.connectRequested.emit(i))
                 cards.append(c)
             self.empty.setVisible(not cards)
-            self.empty.setText("Каталог пуст. Описания сайтов-коннекторов можно установить в разделе «Расширения».")
+            self.empty.setText(tr("Каталог пуст. Описания сайтов-коннекторов можно установить в разделе «Расширения»."))
         self.grid.set_items(cards)

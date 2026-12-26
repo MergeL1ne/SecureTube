@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QAbstractButton, QFrame, QHBoxLayout, QLabel, QMe
                                QScrollArea, QVBoxLayout, QWidget)
 
 from .extensions import ExtensionManager, Theme
+from .i18n import tr
 from .icons import icon
 from .theme import C, flags, font
 from .widgets import Segmented, hline
@@ -59,14 +60,14 @@ class ThemeCard(QAbstractButton):
         self.setFixedSize(self.W, self.H)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.setToolTip(t.name + (f"\nАвтор: {t.author}" if t.author else ""))
+        self.setToolTip(t.name + (tr("\nАвтор: {author}", author=t.author) if t.author else ""))
         if t.source == "user":
             self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
             self.customContextMenuRequested.connect(self._menu)
 
     def _menu(self, pos: QPoint):
         m = QMenu(self)
-        m.addAction(icon("trash", C["danger"], 18), "Удалить тему").triggered.connect(lambda: self.removeRequested.emit(self.t.id))
+        m.addAction(icon("trash", C["danger"], 18), tr("Удалить тему")).triggered.connect(lambda: self.removeRequested.emit(self.t.id))
         m.exec(self.mapToGlobal(pos))
 
     def enterEvent(self, e):
@@ -106,15 +107,15 @@ class ThemeCard(QAbstractButton):
             y = prev.top() + 30 + row * (th + 19)
             for i in range(3):
                 x = x0 + i * (cw + gap)
-                tr = QRectF(x, y, cw, th)
+                tile = QRectF(x, y, cw, th)
                 if row == 0 and i == 0:
-                    g = QLinearGradient(tr.topLeft(), tr.bottomRight())
+                    g = QLinearGradient(tile.topLeft(), tile.bottomRight())
                     g.setColorAt(0, QColor(c["accent"]))
                     g.setColorAt(1, QColor(c["accent2"]))
                     p.setBrush(QBrush(g))
                 else:
                     p.setBrush(QColor(c["hover"] if (i + row) % 2 else c["raised"]))
-                p.drawRoundedRect(tr, min(5, rad), min(5, rad))
+                p.drawRoundedRect(tile, min(5, rad), min(5, rad))
                 p.setBrush(QColor(c["text"]))
                 p.drawRoundedRect(QRectF(x, y + th + 4, cw * 0.82, 3.5), 1.7, 1.7)
                 p.setBrush(QColor(c["muted"]))
@@ -138,7 +139,7 @@ class ThemeCard(QAbstractButton):
                    fm.elidedText(self.t.name, Qt.TextElideMode.ElideRight, int(r.width() - 4)))
         p.setPen(QColor(C["muted"]))
         p.setFont(font(12))
-        sub = ("Тёмная" if self.t.dark else "Светлая") + (", своя" if self.t.source == "user" else "")
+        sub = (tr("Тёмная") if self.t.dark else tr("Светлая")) + (tr(", своя") if self.t.source == "user" else "")
         p.drawText(QRectF(r.left() + 2, prev.bottom() + 27, r.width() - 4, 18), flags(AL.AlignVCenter, AL.AlignLeft), sub)
 
 
@@ -211,15 +212,15 @@ class ExtensionsPage(QScrollArea):
         col.setSpacing(14)
         self.setWidget(host)
 
-        title = QLabel("Расширения")
+        title = QLabel(tr("Расширения"))
         title.setObjectName("h1")
-        sub = QLabel("Темы и акценты оформления. Расширения — обычные JSON-файлы без кода: они только меняют цвета "
-                     "и скругления и не могут получить доступ к вашим видео.")
+        sub = QLabel(tr("Темы и акценты оформления. Расширения — обычные JSON-файлы без кода: они только меняют цвета "
+                        "и скругления и не могут получить доступ к вашим видео."))
         sub.setObjectName("muted")
         sub.setWordWrap(True)
         col.addWidget(title)
         col.addWidget(sub)
-        self.tabs = Segmented([("themes", "Темы"), ("accents", "Акценты"), ("manage", "Управление")])
+        self.tabs = Segmented([("themes", tr("Темы")), ("accents", tr("Акценты")), ("manage", tr("Управление"))])
         self.tabs.setValue("themes")
         self.tabs.changed.connect(self._tab)
         tab_row = QHBoxLayout()
@@ -231,12 +232,12 @@ class ExtensionsPage(QScrollArea):
         tl.setContentsMargins(0, 0, 0, 0)
         tl.setSpacing(12)
         top = QHBoxLayout()
-        self.filter = Segmented([("all", "Все"), ("dark", "Тёмные"), ("light", "Светлые")])
+        self.filter = Segmented([("all", tr("Все")), ("dark", tr("Тёмные")), ("light", tr("Светлые"))])
         self.filter.setValue("all")
         self.filter.changed.connect(self._set_filter)
         self.count = QLabel("")
         self.count.setObjectName("muted")
-        self.b_random = QPushButton("Случайная тема")
+        self.b_random = QPushButton(tr("Случайная тема"))
         self.b_random.setCursor(Qt.CursorShape.PointingHandCursor)
         self.b_random.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.b_random.clicked.connect(self._random)
@@ -255,7 +256,7 @@ class ExtensionsPage(QScrollArea):
         al = QVBoxLayout(ap)
         al.setContentsMargins(0, 0, 0, 0)
         al.setSpacing(12)
-        hint = QLabel("Акцент перекрашивает кнопки, ползунок, значки и подсветку поверх любой темы.")
+        hint = QLabel(tr("Акцент перекрашивает кнопки, ползунок, значки и подсветку поверх любой темы."))
         hint.setObjectName("muted")
         al.addWidget(hint)
         self.accent_grid = FlowGrid(AccentSwatch.W, AccentSwatch.H, 8)
@@ -272,11 +273,14 @@ class ExtensionsPage(QScrollArea):
         cl = QVBoxLayout(card)
         cl.setContentsMargins(22, 18, 22, 18)
         cl.setSpacing(12)
-        self._row(cl, "Установить из файла", "Один файл темы, набор акцентов или целый пакет (.json).", "Выбрать файлы…", self.installRequested)
+        self._row(cl, tr("Установить из файла"), tr("Один файл темы, набор акцентов или целый пакет (.json)."),
+                  tr("Выбрать файлы…"), self.installRequested)
         cl.addWidget(hline())
-        self._row(cl, "Папка расширений", "Сюда можно просто положить файлы .json, затем нажать «Обновить».", "Открыть папку", self.openFolder)
+        self._row(cl, tr("Папка расширений"), tr("Сюда можно просто положить файлы .json, затем нажать «Обновить»."),
+                  tr("Открыть папку"), self.openFolder)
         cl.addWidget(hline())
-        self._row(cl, "Обновить список", "Перечитывает встроенные и свои расширения.", "Обновить", self.rescan)
+        self._row(cl, tr("Обновить список"), tr("Перечитывает встроенные и свои расширения."),
+                  tr("Обновить"), self.rescan)
         ml.addWidget(card)
         self.stats = QLabel("")
         self.stats.setObjectName("muted")
@@ -285,10 +289,10 @@ class ExtensionsPage(QScrollArea):
         self.errors.setObjectName("error")
         self.errors.setWordWrap(True)
         self.errors.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        howto = QLabel("Как сделать свою тему: создайте файл .json (достаточно четырёх цветов, остальные вычисляются) и установите его.")
+        howto = QLabel(tr("Как сделать свою тему: создайте файл .json (достаточно четырёх цветов, остальные вычисляются) и установите его."))
         howto.setObjectName("muted")
         howto.setWordWrap(True)
-        self.example = QLabel(EXAMPLE)
+        self.example = QLabel(EXAMPLE.replace("Моя тема", tr("Моя тема")))
         self.example.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.example.setStyleSheet("font-family: Consolas, 'Courier New', monospace; font-size: 13px;")
         ml.addWidget(self.stats)
@@ -335,9 +339,10 @@ class ExtensionsPage(QScrollArea):
         self._fill_accents()
         user_t = sum(1 for t in ext.themes.values() if t.source == "user")
         user_a = sum(1 for a in ext.accents.values() if a.source == "user")
-        self.stats.setText(f"Тем: {len(ext.themes)} (своих: {user_t}). Акцентов: {len(ext.accents)} (своих: {user_a}).")
+        self.stats.setText(tr("Тем: {themes} (своих: {user_t}). Акцентов: {accents} (своих: {user_a}).",
+                              themes=len(ext.themes), user_t=user_t, accents=len(ext.accents), user_a=user_a))
         self.errors.setVisible(bool(ext.errors))
-        self.errors.setText("Не удалось прочитать:\n" + "\n".join(ext.errors[:8]) if ext.errors else "")
+        self.errors.setText(tr("Не удалось прочитать:\n{errors}", errors="\n".join(ext.errors[:8])) if ext.errors else "")
 
     def _fill_themes(self) -> None:
         if not self._ext:
@@ -352,13 +357,13 @@ class ExtensionsPage(QScrollArea):
             c.removeRequested.connect(lambda i: self.removeRequested.emit("theme", i))
             cards.append(c)
         self.theme_grid.set_items(cards)
-        self.count.setText(f"{len(themes)} шт.")
+        self.count.setText(tr("{n} шт.", n=len(themes)))
 
     def _fill_accents(self) -> None:
         if not self._ext:
             return
         cur = self._ext.theme(self._theme_id).colors
-        items = [AccentSwatch("Из темы", cur["accent"], cur["accent2"], not self._accent_id, "Цвета самой темы")]
+        items = [AccentSwatch(tr("Из темы"), cur["accent"], cur["accent2"], not self._accent_id, tr("Цвета самой темы"))]
         items[0].clicked.connect(lambda _=False: self.accentChosen.emit(""))
         for a in self._ext.accents.values():
             s = AccentSwatch(a.name, a.accent, a.accent2, a.id == self._accent_id)

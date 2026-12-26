@@ -75,7 +75,6 @@ class Auth:
         return max(0, int(s["ban_until"] - self._now(s)))
 
     def attempt(self, password: str):
-        """-> ('ok', 0) | ('wrong', осталось_попыток) | ('banned', секунд)"""
         s = self._load()
         now = self._now(s)
         if now < s["ban_until"]:
@@ -97,7 +96,6 @@ class Auth:
         return "wrong", MAX_FAILS - s["fails"]
 
     def set_password(self, old: str, new: str):
-        """-> 'ok' | 'short' | 'wrong' | 'banned'"""
         if len(new) < MIN_PASSWORD:
             return "short"
         res, _ = self.attempt(old)

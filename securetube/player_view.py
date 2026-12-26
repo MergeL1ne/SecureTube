@@ -9,6 +9,7 @@ from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListView, QMenu, QPushButton, QVBoxLayout,
                                QWidget)
 
+from .i18n import tr
 from .icons import icon
 from .library_view import CompactDelegate
 from .models import ItemRole, QueueModel
@@ -77,29 +78,29 @@ class ControlsBar(QWidget):
 
         row = QHBoxLayout()
         row.setSpacing(4)
-        self.b_prev = icon_button("prev", "Предыдущее (P)", 40, 20)
+        self.b_prev = icon_button("prev", tr("Предыдущее (P)"), 40, 20)
         self.b_play = QPushButton()
         self.b_play.setObjectName("play")
         self.b_play.setFixedSize(44, 44)
         self.b_play.setIconSize(QSize(24, 24))
         self.b_play.setCursor(Qt.CursorShape.PointingHandCursor)
         self.b_play.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.b_next = icon_button("next", "Следующее (N)", 40, 20)
+        self.b_next = icon_button("next", tr("Следующее (N)"), 40, 20)
         self.time = QLabel("0:00 / 0:00")
         self.time.setObjectName("muted")
         self.time.setMinimumWidth(116)
-        self.b_vol = icon_button("volume", "Звук (M)", 40, 22, track=False)
+        self.b_vol = icon_button("volume", tr("Звук (M)"), 40, 22, track=False)
         self.vol = ClickSlider(thick=4, tip=lambda x: f"{x}%")
         self.vol.setRange(0, 100)
         self.vol.setFixedWidth(96)
         self.b_speed = QPushButton("1×")
         self.b_speed.setObjectName("ghost")
-        self.b_speed.setToolTip("Скорость")
+        self.b_speed.setToolTip(tr("Скорость"))
         self.b_speed.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.b_speed.setCursor(Qt.CursorShape.PointingHandCursor)
         self.b_speed.clicked.connect(self._speed_menu)
-        self.b_queue = icon_button("list", "Список «Далее» (Q)", 40, 22)
-        self.b_full = icon_button("full", "Во весь экран (F)", 40, 22, track=False)
+        self.b_queue = icon_button("list", tr("Список «Далее» (Q)"), 40, 22)
+        self.b_full = icon_button("full", tr("Во весь экран (F)"), 40, 22, track=False)
 
         row.addWidget(self.b_prev)
         row.addWidget(self.b_play)
@@ -154,7 +155,7 @@ class ControlsBar(QWidget):
     def set_playing(self, playing: bool):
         self._playing = playing
         self.b_play.setIcon(icon("pause" if playing else "play", C["on_accent"], 24))
-        self.b_play.setToolTip("Пауза (Пробел)" if playing else "Воспроизвести (Пробел)")
+        self.b_play.setToolTip(tr("Пауза (Пробел)") if playing else tr("Воспроизвести (Пробел)"))
 
     def set_duration(self, ms: int):
         self._dur = max(0, ms)
@@ -176,7 +177,7 @@ class ControlsBar(QWidget):
     def set_fullscreen(self, on: bool):
         self._full = on
         self.b_full.setIcon(icon("unfull" if on else "full", C["text"], 22))
-        self.b_full.setToolTip("Выйти из полноэкранного режима (Esc)" if on else "Во весь экран (F)")
+        self.b_full.setToolTip(tr("Выйти из полноэкранного режима (Esc)") if on else tr("Во весь экран (F)"))
 
     def dragging(self) -> bool:
         return self.seek.isSliderDown() or self.vol.isSliderDown()
@@ -219,7 +220,7 @@ class PlayerPage(QWidget):
         self.qview.setCursor(Qt.CursorShape.PointingHandCursor)
         self.qview.clicked.connect(self._queue_clicked)
 
-        self.b_back = icon_button("back", "К библиотеке (Esc)", 40, 22)
+        self.b_back = icon_button("back", tr("К библиотеке (Esc)"), 40, 22)
         self.title = QLabel("")
         self.title.setObjectName("h2")
         self.sub = QLabel("")
@@ -229,11 +230,11 @@ class PlayerPage(QWidget):
         tcol.addWidget(self.title)
         tcol.addWidget(self.sub)
         self.title_row = QWidget()
-        tr = QHBoxLayout(self.title_row)
-        tr.setContentsMargins(0, 0, 0, 0)
-        tr.setSpacing(8)
-        tr.addWidget(self.b_back)
-        tr.addLayout(tcol, 1)
+        title_lay = QHBoxLayout(self.title_row)
+        title_lay.setContentsMargins(0, 0, 0, 0)
+        title_lay.setSpacing(8)
+        title_lay.addWidget(self.b_back)
+        title_lay.addLayout(tcol, 1)
 
         self.left = QVBoxLayout()
         self.left.setContentsMargins(20, 12, 8, 10)
@@ -246,7 +247,7 @@ class PlayerPage(QWidget):
         self.panel.setFixedWidth(372)
         pl = QVBoxLayout(self.panel)
         pl.setContentsMargins(0, 12, 8, 10)
-        self.q_head = QLabel("Далее")
+        self.q_head = QLabel(tr("Далее"))
         self.q_head.setObjectName("h2")
         pl.addWidget(self.q_head)
         pl.addWidget(self.qview, 1)
@@ -290,14 +291,14 @@ class PlayerPage(QWidget):
             return False
         self.save_position()
         if not os.path.exists(it["path"]):
-            self.failed.emit(it["title"], "Файл не найден: возможно, его переместили или удалили.")
+            self.failed.emit(it["title"], tr("Файл не найден: возможно, его переместили или удалили."))
             return False
         self.cur = item_id
         self.queue.set_ids(ids)
         self.queue.set_current(item_id)
         if item_id in ids:
             self.qview.scrollTo(self.queue.index(ids.index(item_id)), QListView.ScrollHint.PositionAtCenter)
-        self.q_head.setText(f"Далее: {len(ids)}" if len(ids) > 1 else "Далее")
+        self.q_head.setText(tr("Далее: {n}", n=len(ids)) if len(ids) > 1 else tr("Далее"))
         self._resume = int(it["pos"]) if self.core.settings.get("remember_position") else 0
         self.title.setText(it["title"])
         info = [fmt_size(it["size"])] if it["size"] else []
@@ -413,8 +414,8 @@ class PlayerPage(QWidget):
 
     def _on_error(self, error, message=""):
         it = self.model.item(self.cur) if self.cur else None
-        name = it["title"] if it else "видео"
-        self.failed.emit(name, "Не удалось воспроизвести: формат или кодек не поддерживается, либо файл повреждён.")
+        name = it["title"] if it else tr("видео")
+        self.failed.emit(name, tr("Не удалось воспроизвести: формат или кодек не поддерживается, либо файл повреждён."))
 
     def _queue_clicked(self, idx: QModelIndex):
         item = idx.data(ItemRole)

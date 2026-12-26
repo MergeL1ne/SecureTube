@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListView, QMenu, QPushButto
                                QStyle, QStyledItemDelegate, QVBoxLayout, QWidget)
 
 from . import theme
+from .i18n import tr
 from .icons import icon, logo_pixmap
 from .models import CurrentRole, ItemRole, MissingRole, ThumbRole
 from .theme import C, R, flags, font
@@ -79,7 +80,7 @@ class CardDelegate(QStyledItemDelegate):
             p.fillRect(th, QColor(12, 13, 17, 215))
             p.setPen(QColor(C["muted"]))
             p.setFont(font(13))
-            p.drawText(th, flags(AL.AlignCenter), "Файл не найден")
+            p.drawText(th, flags(AL.AlignCenter), tr("Файл не найден"))
         elif t > 0:
             p.fillRect(th, QColor(0, 0, 0, int(95 * t)))
             p.setOpacity(t)
@@ -309,11 +310,11 @@ class EmptyState(QWidget):
         self.text.setObjectName("muted")
         self.text.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.text.setWordWrap(True)
-        self.btn = QPushButton("＋  Добавить видео")
+        self.btn = QPushButton(tr("＋  Добавить видео"))
         self.btn.setObjectName("primary")
         self.btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn.clicked.connect(self.addRequested)
-        self.hint = QLabel("Файлы и папки можно просто перетащить в окно")
+        self.hint = QLabel(tr("Файлы и папки можно просто перетащить в окно"))
         self.hint.setObjectName("muted")
         self.hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         for w in (self.mark, self.title, self.text):
@@ -325,14 +326,14 @@ class EmptyState(QWidget):
 
     def show_kind(self, kind: str, scope: str = "all") -> None:
         if kind == "empty":
-            self.title.setText("Здесь пока пусто")
-            self.text.setText("Добавьте видео — они останутся только на этом компьютере.")
+            self.title.setText(tr("Здесь пока пусто"))
+            self.text.setText(tr("Добавьте видео — они останутся только на этом компьютере."))
             self.btn.show(); self.hint.show(); self.mark.show()
         else:
-            self.title.setText("Ничего не найдено")
+            self.title.setText(tr("Ничего не найдено"))
             msgs = {"fav": "Отметьте видео звёздочкой в меню карточки — они появятся здесь.",
                     "cat": "В этой категории пока нет видео. Назначьте её через меню карточки."}
-            self.text.setText(msgs.get(scope.split(":")[0], "Попробуйте изменить запрос."))
+            self.text.setText(tr(msgs.get(scope.split(":")[0], "Попробуйте изменить запрос.")))
             self.btn.hide(); self.hint.hide(); self.mark.hide()
 
 
@@ -349,7 +350,7 @@ class LibraryPage(QWidget):
         head = QHBoxLayout()
         col = QVBoxLayout()
         col.setSpacing(2)
-        self.title = QLabel("Все видео")
+        self.title = QLabel(tr("Все видео"))
         self.title.setObjectName("h1")
         self.summary = QLabel("")
         self.summary.setObjectName("muted")
@@ -380,13 +381,13 @@ class LibraryPage(QWidget):
 
     def set_sort(self, mode: str) -> None:
         self.mode = mode
-        label = dict(SORT_LABELS).get(mode, "")
+        label = tr(dict(SORT_LABELS).get(mode, ""))
         self.sort_btn.setText("  " + label)
 
     def _sort_menu(self):
         m = QMenu(self)
         for key, label in SORT_LABELS:
-            a = m.addAction(label)
+            a = m.addAction(tr(label))
             a.setCheckable(True)
             a.setChecked(key == self.mode)
             a.triggered.connect(lambda _=False, k=key: (self.set_sort(k), self.sortChanged.emit(k)))

@@ -9,6 +9,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from . import sitepolicy
 from .fsutil import atomic_write
+from .i18n import tr
 from .sitepolicy import Site, SiteError
 
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -24,8 +25,7 @@ TAGS = ("dark", "light")
 
 
 class ExtError(Exception):
-    """Сообщение написано для пользователя."""
-
+    pass
 
 
 def _rgb(h: str) -> Tuple[float, float, float]:
@@ -39,7 +39,6 @@ def _hex(r: float, g: float, b: float) -> str:
 
 
 def mix(a: str, b: str, t: float) -> str:
-    """t=0 -> a, t=1 -> b."""
     ra, ga, ba = _rgb(a)
     rb, gb, bb = _rgb(b)
     return _hex(ra + (rb - ra) * t, ga + (gb - ga) * t, ba + (bb - ba) * t)
@@ -132,7 +131,7 @@ BUILTIN = Theme(
 
 def _color(v, key: str) -> str:
     if not isinstance(v, str) or not HEX.match(v):
-        raise ExtError(f"Цвет «{key}» должен быть вида #RRGGBB")
+        raise ExtError(tr("Цвет «{key}» должен быть вида #RRGGBB", key=key))
     return v.upper()
 
 
@@ -140,35 +139,35 @@ def _text(v, limit: int, what: str, required: bool = True) -> str:
     if v is None and not required:
         return ""
     if not isinstance(v, str):
-        raise ExtError(f"Поле «{what}» должно быть строкой")
+        raise ExtError(tr("Поле «{what}» должно быть строкой", what=what))
     v = " ".join(v.split())
     if required and not v:
-        raise ExtError(f"Поле «{what}» не заполнено")
+        raise ExtError(tr("Поле «{what}» не заполнено", what=what))
     if len(v) > limit:
-        raise ExtError(f"Поле «{what}» длиннее {limit} символов")
+        raise ExtError(tr("Поле «{what}» длиннее {limit} символов", what=what, limit=limit))
     return v
 
 
 def parse_theme(obj, source: str = "user", path: Optional[Path] = None) -> Theme:
     if not isinstance(obj, dict):
-        raise ExtError("Тема должна быть объектом JSON")
+        raise ExtError(tr("Тема должна быть объектом JSON"))
     tid = obj.get("id")
     if not isinstance(tid, str) or not ID.match(tid):
-        raise ExtError("id темы: латиница в нижнем регистре, цифры, «-» и «_», до 40 символов")
-    name = _text(obj.get("name"), 40, "name")
+        raise ExtError(tr("id темы: латиница в нижнем регистре, цифры, «-» и «_», до 40 символов"))
+    name = tr(_text(obj.get("name"), 40, "name"))
     raw = obj.get("colors")
     if not isinstance(raw, dict):
-        raise ExtError("Нет блока colors")
+        raise ExtError(tr("Нет блока colors"))
     colors = {}
     for k, v in raw.items():
         if k in KEYS:
             colors[k] = _color(v, k)
     for k in REQUIRED:
         if k not in colors:
-            raise ExtError(f"Не хватает цвета «{k}»")
+            raise ExtError(tr("Не хватает цвета «{key}»", key=k))
     radius = obj.get("radius", 14)
     if isinstance(radius, bool) or not isinstance(radius, int):
-        raise ExtError("radius должен быть целым числом от 0 до 28")
+        raise ExtError(tr("radius должен быть целым числом от 0 до 28"))
     radius = max(0, min(28, radius))
     full = derive(colors)
     tags = ["dark" if lum(full["bg"]) < 0.3 else "light"]
@@ -179,31 +178,29 @@ def parse_theme(obj, source: str = "user", path: Optional[Path] = None) -> Theme
 
 def parse_accent(obj, source: str = "user", path: Optional[Path] = None) -> Accent:
     if not isinstance(obj, dict):
-        raise ExtError("Акцент должен быть объектом JSON")
+        raise ExtError(tr("Акцент должен быть объектом JSON"))
     aid = obj.get("id")
     if not isinstance(aid, str) or not ID.match(aid):
-        raise ExtError("id акцента: латиница в нижнем регистре, цифры, «-» и «_»")
+        raise ExtError(tr("id акцента: латиница в нижнем регистре, цифры, «-» и «_»"))
     a2 = obj.get("accent2")
-    return Accent(id=aid, name=_text(obj.get("name"), 40, "name"), accent=_color(obj.get("accent"), "accent"),
+    return Accent(id=aid, name=tr(_text(obj.get("name"), 40, "name")), accent=_color(obj.get("accent"), "accent"),
                   accent2=_color(a2, "accent2") if a2 is not None else None, source=source, path=path)
 
 
 def parse_document(raw: bytes, source: str = "user", path: Optional[Path] = None):
-    """-> (темы, акценты, ошибки по отдельным элементам). Сайты см. parse_document_ex."""
     themes, accents, _sites, errors = parse_document_ex(raw, source, path)
     return themes, accents, errors
 
 
 def parse_document_ex(raw: bytes, source: str = "user", path: Optional[Path] = None):
-    """-> (темы, акценты, сайты, ошибки по отдельным элементам)."""
     if len(raw) > MAX_BYTES:
-        raise ExtError("Файл слишком большой для расширения (максимум 256 КБ)")
+        raise ExtError(tr("Файл слишком большой для расширения (максимум 256 КБ)"))
     try:
         doc = json.loads(raw.decode("utf-8-sig"))
     except (ValueError, UnicodeDecodeError):
-        raise ExtError("Файл не читается: это не корректный JSON в кодировке UTF-8")
+        raise ExtError(tr("Файл не читается: это не корректный JSON в кодировке UTF-8"))
     if not isinstance(doc, dict):
-        raise ExtError("Ожидался объект JSON")
+        raise ExtError(tr("Ожидался объект JSON"))
     kind = doc.get("type", "theme" if "colors" in doc else ("site" if "url" in doc else ""))
     themes_raw, accents_raw, sites_raw = [], [], []
     if kind == "theme":
@@ -218,27 +215,27 @@ def parse_document_ex(raw: bytes, source: str = "user", path: Optional[Path] = N
     elif kind == "sites":
         sites_raw = doc.get("items") or []
     else:
-        raise ExtError("Неизвестный тип: ожидалось theme, accents, site или pack")
+        raise ExtError(tr("Неизвестный тип: ожидалось theme, accents, site или pack"))
     if not isinstance(themes_raw, list) or not isinstance(accents_raw, list) or not isinstance(sites_raw, list):
-        raise ExtError("Списки themes/accents/sites заданы неверно")
+        raise ExtError(tr("Списки themes/accents/sites заданы неверно"))
     if len(themes_raw) + len(accents_raw) + len(sites_raw) > MAX_ITEMS:
-        raise ExtError(f"Слишком много элементов (максимум {MAX_ITEMS})")
+        raise ExtError(tr("Слишком много элементов (максимум {max})", max=MAX_ITEMS))
     themes, accents, sites, errors = [], [], [], []
     for o in themes_raw:
         try:
             themes.append(parse_theme(o, source, path))
         except ExtError as e:
-            errors.append(f"тема «{o.get('id', '?') if isinstance(o, dict) else '?'}»: {e}")
+            errors.append(tr("тема «{id}»: {err}", id=o.get('id', '?') if isinstance(o, dict) else '?', err=e))
     for o in accents_raw:
         try:
             accents.append(parse_accent(o, source, path))
         except ExtError as e:
-            errors.append(f"акцент «{o.get('id', '?') if isinstance(o, dict) else '?'}»: {e}")
+            errors.append(tr("акцент «{id}»: {err}", id=o.get('id', '?') if isinstance(o, dict) else '?', err=e))
     for o in sites_raw:
         try:
             sites.append(sitepolicy.parse_site(o))
         except SiteError as e:
-            errors.append(f"сайт «{o.get('id', '?') if isinstance(o, dict) else '?'}»: {e}")
+            errors.append(tr("сайт «{id}»: {err}", id=o.get('id', '?') if isinstance(o, dict) else '?', err=e))
     return themes, accents, sites, errors
 
 
@@ -294,7 +291,7 @@ class ExtensionManager:
                 self.errors += [f"{p.name}, {e}" for e in errs]
                 for t in th:
                     if t.id == BUILTIN_ID or t.id in LEGACY_THEME_IDS:
-                        self.errors.append(f"{p.name}: id «{BUILTIN_ID}» зарезервирован")
+                        self.errors.append(tr("{file}: id «{id}» зарезервирован", file=p.name, id=BUILTIN_ID))
                         continue
                     self.themes[t.id] = t
                 for a in ac:
@@ -319,13 +316,13 @@ class ExtensionManager:
         try:
             raw = Path(src).read_bytes()
         except OSError as e:
-            raise ExtError(f"Не удалось прочитать файл: {e.strerror or e}")
+            raise ExtError(tr("Не удалось прочитать файл: {err}", err=e.strerror or e))
         themes, accents, sites, errors = parse_document_ex(raw, "user")
         if not themes and not accents and not sites:
-            raise ExtError(errors[0] if errors else "В файле нет тем, акцентов или сайтов")
+            raise ExtError(errors[0] if errors else tr("В файле нет тем, акцентов или сайтов"))
         for t in themes:
             if t.id == BUILTIN_ID or t.id in LEGACY_THEME_IDS:
-                raise ExtError(f"id «{t.id}» зарезервирован, выберите другой")
+                raise ExtError(tr("id «{id}» зарезервирован, выберите другой", id=t.id))
         done = []
         try:
             for sub in ("themes", "accents", "sites"):
@@ -333,19 +330,19 @@ class ExtensionManager:
             for t in themes:
                 atomic_write(self.user_dir / "themes" / f"{t.id}.json",
                              json.dumps(theme_to_json(t), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
-                done.append(f"тема «{t.name}»")
+                done.append(tr("тема «{name}»", name=t.name))
             for a in accents:
                 atomic_write(self.user_dir / "accents" / f"{a.id}.json",
                              json.dumps(accent_to_json(a), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
-                done.append(f"акцент «{a.name}»")
+                done.append(tr("акцент «{name}»", name=a.name))
             for s in sites:
                 atomic_write(self.user_dir / "sites" / f"{s.id}.json",
                              json.dumps(site_to_json(s), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
-                done.append(f"сайт «{s.name}»")
+                done.append(tr("сайт «{name}»", name=s.name))
             self.scan()
         except OSError as e:
             self.scan()
-            raise ExtError(f"Не удалось установить расширение: {e.strerror or e}")
+            raise ExtError(tr("Не удалось установить расширение: {err}", err=e.strerror or e))
         return done
 
     def remove(self, kind: str, item_id: str) -> bool:

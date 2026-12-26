@@ -4,7 +4,6 @@ import os
 
 
 def set_app_id(app_id: str) -> None:
-    """Чтобы значок в панели задач был свой, а не питоновский."""
     if os.name != "nt":
         return
     try:
@@ -25,7 +24,6 @@ def _dwm(hwnd: int, attr: int, value: int) -> bool:
 
 
 def dark_titlebar(hwnd: int, caption_hex: str = "#13151B", text_hex: str = "#EDEFF4", dark: bool = True) -> None:
-    """Заголовок окна в цвет темы (Windows 10 2004+ / Windows 11)."""
     if os.name != "nt":
         return
 
@@ -43,7 +41,6 @@ def dark_titlebar(hwnd: int, caption_hex: str = "#13151B", text_hex: str = "#EDE
 
 
 def capture_hidden(hwnd: int, hide: bool) -> None:
-    """Окно не попадает в скриншоты и демонстрацию экрана (Windows 10 2004+)."""
     if os.name != "nt":
         return
     try:

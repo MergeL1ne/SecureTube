@@ -7,6 +7,7 @@ from typing import List
 from PySide6.QtCore import QThread, Signal
 
 from . import importer
+from .i18n import tr
 
 
 class ImportWorker(QThread):
@@ -42,8 +43,8 @@ class ImportWorker(QThread):
             except importer.ImportFailed as e:
                 self.failed.emit(name, str(e))
                 continue
-            except Exception as e:                       
-                self.failed.emit(name, f"Неожиданная ошибка: {e}")
+            except Exception as e:
+                self.failed.emit(name, tr("Неожиданная ошибка: {err}", err=e))
                 continue
             if item is None:
                 self.skipped.emit(name)

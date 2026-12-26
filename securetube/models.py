@@ -110,7 +110,6 @@ class LibraryModel(QAbstractListModel):
 
 
 class FilterProxy(QSortFilterProxyModel):
-    """Поиск + раздел (все/избранное/категория) + сортировка."""
 
     def __init__(self, model: LibraryModel):
         super().__init__()
@@ -183,7 +182,6 @@ class FilterProxy(QSortFilterProxyModel):
 
 
 class QueueModel(QAbstractListModel):
-    """Снимок очереди «Далее»: порядок фиксируется в момент запуска видео."""
 
     def __init__(self, lib: LibraryModel, parent=None):
         super().__init__(parent)

@@ -1,4 +1,3 @@
-"""SecureTube — точка входа."""
 from __future__ import annotations
 
 import getpass
@@ -25,6 +24,7 @@ def main(argv: list) -> int:
     from securetube import APP_ID, APP_NAME, winutil
     from securetube.core import Core, KeyUnavailable, reset_keys
     from securetube.dialogs import DarkMessageBox, LoginDialog, confirm, notify
+    from securetube.i18n import set_language, tr
     from securetube.icons import app_icon
     from securetube import theme
     from securetube.theme import build_qss, font, pick_family
@@ -54,9 +54,9 @@ def main(argv: list) -> int:
         try:
             box = DarkMessageBox()
             box.setWindowTitle(APP_NAME)
-            box.setText("<b>Что-то пошло не так</b>")
-            box.setInformativeText(f"{exc_type.__name__}: {exc}\n\nДанные не потеряны. Если ошибка повторяется, "
-                                   "перезапустите программу.")
+            box.setText("<b>" + tr("Что-то пошло не так") + "</b>")
+            box.setInformativeText(f"{exc_type.__name__}: {exc}" + tr(
+                "\n\nДанные не потеряны. Если ошибка повторяется, перезапустите программу."))
             box.exec()
         except Exception:
             pass
@@ -85,20 +85,22 @@ def main(argv: list) -> int:
     try:
         core = Core()
     except KeyUnavailable as e:
-        if not confirm(None, "Не удаётся открыть данные",
-                       f"{e}.\n\nМожно начать заново: библиотека и настройки будут созданы с нуля, "
-                       "пароль вернётся к стартовому. Видео в папке хранения останутся на диске.",
-                       ok="Начать заново", cancel="Выйти"):
+        if not confirm(None, tr("Не удаётся открыть данные"),
+                       tr("{err}.\n\nМожно начать заново: библиотека и настройки будут созданы с нуля, "
+                          "пароль вернётся к стартовому. Видео в папке хранения останутся на диске.", err=e),
+                       ok=tr("Начать заново"), cancel=tr("Выйти")):
             return 1
         reset_keys()
         core = Core()
     except VaultError as e:
-        notify(None, "Не хватает компонента", str(e))
+        notify(None, tr("Не хватает компонента"), str(e))
         return 1
     except OSError as e:
-        notify(None, "Нет доступа к данным", f"Не удалось подготовить папку данных: {e.strerror or e}")
+        notify(None, tr("Нет доступа к данным"),
+               tr("Не удалось подготовить папку данных: {err}", err=e.strerror or e))
         return 1
     statuses = core.load()
+    set_language(str(core.settings.get("lang")))
     core.ext.scan()
     theme.apply(core.ext.theme(str(core.settings.get("theme"))), core.ext.accent(str(core.settings.get("accent"))))
 
@@ -106,7 +108,8 @@ def main(argv: list) -> int:
         if LoginDialog(core.auth).exec() != LoginDialog.DialogCode.Accepted:
             return 0
     except OSError as e:
-        notify(None, "Нет доступа к данным", f"Не удалось прочитать состояние входа: {e.strerror or e}")
+        notify(None, tr("Нет доступа к данным"),
+               tr("Не удалось прочитать состояние входа: {err}", err=e.strerror or e))
         return 1
 
     from securetube.main_window import MainWindow

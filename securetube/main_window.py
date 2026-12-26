@@ -17,6 +17,7 @@ from . import APP_NAME, shortcuts, theme, winutil
 from .dialogs import ChangePasswordDialog, LoginDialog, confirm, prompt
 from .extensions import ExtError
 from .extensions_view import ExtensionsPage
+from .i18n import tr
 from .icons import icon, logo_pixmap
 from .library_view import LibraryPage
 from .models import FilterProxy, LibraryModel
@@ -34,7 +35,6 @@ from .workers import ImportWorker, MissingChecker
 
 
 class ActivityWatcher(QObject):
-    """Любое движение мыши / нажатие клавиши в приложении."""
     activity = Signal()
 
     def eventFilter(self, obj, ev):
@@ -58,7 +58,7 @@ class ImportBar(QFrame):
         self.bar.setRange(0, 1000)
         self.bar.setTextVisible(False)
         self.bar.setFixedWidth(220)
-        cancel = QPushButton("Отмена")
+        cancel = QPushButton(tr("Отмена"))
         cancel.setObjectName("ghost")
         cancel.clicked.connect(self.cancelled)
         lay.addWidget(self.label, 1)
@@ -127,23 +127,23 @@ class MainWindow(QMainWindow):
         tb = QHBoxLayout(self.topbar)
         tb.setContentsMargins(12, 8, 18, 8)
         tb.setSpacing(8)
-        self.b_menu = icon_button("menu", "Свернуть/развернуть панель (Ctrl+B)")
+        self.b_menu = icon_button("menu", tr("Свернуть/развернуть панель (Ctrl+B)"))
         self.mark = QLabel()
         self.mark.setPixmap(logo_pixmap(30))
         word = QLabel('<span style="font-weight:800;">Secure</span><span style="font-weight:400;">Tube</span>')
         word.setStyleSheet("font-size:21px;")
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Поиск по библиотеке")
+        self.search.setPlaceholderText(tr("Поиск по библиотеке"))
         self.search.setClearButtonEnabled(True)
         self.search.setMaximumWidth(560)
         self.search.setMinimumWidth(240)
         self.search_action = self.search.addAction(icon("search", C["muted"], 18), QLineEdit.ActionPosition.LeadingPosition)
-        self.b_add = QPushButton("＋  Добавить видео")
+        self.b_add = QPushButton(tr("＋  Добавить видео"))
         self.b_add.setObjectName("primary")
         self.b_add.setCursor(Qt.CursorShape.PointingHandCursor)
         self.b_add.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.b_folder = icon_button("folder_plus", "Добавить папку целиком")
-        self.b_lock = icon_button("lock", "Заблокировать (Ctrl+L)")
+        self.b_folder = icon_button("folder_plus", tr("Добавить папку целиком"))
+        self.b_lock = icon_button("lock", tr("Заблокировать (Ctrl+L)"))
         tb.addWidget(self.b_menu)
         tb.addSpacing(4)
         tb.addWidget(self.mark)
@@ -313,13 +313,13 @@ class MainWindow(QMainWindow):
         try:
             self.core.library.save()
         except OSError as e:
-            self.say(f"Не удалось сохранить библиотеку: {e.strerror or e}", "error")
+            self.say(tr("Не удалось сохранить библиотеку: {err}", err=e.strerror or e), "error")
 
     def _set(self, key, value):
         try:
             self.s.set(key, value)
         except OSError as e:
-            self.say(f"Не удалось сохранить настройки: {e.strerror or e}", "error")
+            self.say(tr("Не удалось сохранить настройки: {err}", err=e.strerror or e), "error")
 
     def refresh_sidebar(self):
         items = self.core.library.items.values()
@@ -333,8 +333,8 @@ class MainWindow(QMainWindow):
             self.scope = "all"
             self.proxy.set_scope("all")
         n, total = self.proxy.summary()
-        title = {"all": "Все видео", "fav": "Избранное"}.get(self.scope) or self.scope[4:]
-        summary = (f"{n} видео" + (f", {fmt_total(total)}" if total > 0 else "")) if n else ""
+        title = {"all": tr("Все видео"), "fav": tr("Избранное")}.get(self.scope) or self.scope[4:]
+        summary = (tr("{n} видео", n=n) + (f", {fmt_total(total)}" if total > 0 else "")) if n else ""
         self.lib_page.refresh(title, self.scope, len(self.core.library.items), summary, n)
         self.refresh_sidebar()
         if self.stack.currentWidget() is self.settings_page:
@@ -498,25 +498,27 @@ class MainWindow(QMainWindow):
         if self.locked:
             return
         exts = " ".join("*" + e for e in sorted(VIDEO_EXTS))
-        files, _ = QFileDialog.getOpenFileNames(self, "Выберите видео", "", f"Видео ({exts});;Все файлы (*.*)")
+        files, _ = QFileDialog.getOpenFileNames(self, tr("Выберите видео"), "",
+                                                tr("Видео ({exts});;Все файлы (*.*)", exts=exts))
         if files:
             self.start_import(files)
 
     def add_folder_dialog(self):
         if self.locked:
             return
-        d = QFileDialog.getExistingDirectory(self, "Выберите папку с видео")
+        d = QFileDialog.getExistingDirectory(self, tr("Выберите папку с видео"))
         if d:
             self.start_import([d])
 
     def start_import(self, raw_paths):
         files = scan(raw_paths)
         if not files:
-            self.say("Видео не найдены. Поддерживаются MP4, MKV, WebM, MOV, AVI и другие распространённые форматы.", "error")
+            self.say(tr("Видео не найдены. Поддерживаются MP4, MKV, WebM, MOV, AVI и другие распространённые форматы."),
+                     "error")
             return
         if self.worker and self.worker.isRunning():
             self._import_queue.extend(files)
-            self.say(f"Добавлено в очередь: {len(files)}")
+            self.say(tr("Добавлено в очередь: {n}", n=len(files)))
             return
         self._run_import(files)
 
@@ -532,7 +534,7 @@ class MainWindow(QMainWindow):
         w.failed.connect(lambda n, why: self._imp["fail"].append((n, why)))
         w.finished.connect(self._import_done)
         self.import_bar.bar.setValue(0)
-        self.import_bar.label.setText("Подготовка…")
+        self.import_bar.label.setText(tr("Подготовка…"))
         self.import_bar.show()
         if not self._fullscreen:
             self.import_wrap.show()
@@ -540,7 +542,7 @@ class MainWindow(QMainWindow):
 
     def _import_progress(self, n: int, total: int, name: str, frac: float):
         shown = name if len(name) <= 48 else name[:45] + "…"
-        self.import_bar.label.setText(f"Добавляю {n} из {total}: {shown}")
+        self.import_bar.label.setText(tr("Добавляю {n} из {total}: {name}", n=n, total=total, name=shown))
         self.import_bar.bar.setValue(int((n - 1 + frac) / max(1, total) * 1000))
 
     def _imported(self, item: dict):
@@ -563,13 +565,13 @@ class MainWindow(QMainWindow):
         r = self._imp
         parts = []
         if r["ok"]:
-            parts.append(f"Добавлено видео: {r['ok']}")
+            parts.append(tr("Добавлено видео: {n}", n=r['ok']))
         if r["skip"]:
-            parts.append(f"уже в библиотеке: {r['skip']}")
+            parts.append(tr("уже в библиотеке: {n}", n=r['skip']))
         if r["fail"]:
             n, why = r["fail"][0]
-            more = f" (и ещё {len(r['fail']) - 1})" if len(r["fail"]) > 1 else ""
-            self.say(f"Не удалось добавить «{n}»: {why}{more}", "error")
+            more = tr(" (и ещё {n})", n=len(r['fail']) - 1) if len(r["fail"]) > 1 else ""
+            self.say(tr("Не удалось добавить «{name}»: {why}", name=n, why=f"{why}{more}"), "error")
         elif parts:
             self.say(", ".join(parts), "ok" if r["ok"] else "info")
         if self._import_queue:
@@ -614,12 +616,12 @@ class MainWindow(QMainWindow):
         if not it:
             return
         m = QMenu(self)
-        m.addAction(icon("play", C["text"], 18), "Смотреть").triggered.connect(lambda: self.open_video(iid))
+        m.addAction(icon("play", C["text"], 18), tr("Смотреть")).triggered.connect(lambda: self.open_video(iid))
         fav = it["fav"]
         m.addAction(icon("star_f" if fav else "star", C["text"], 18),
-                    "Убрать из избранного" if fav else "В избранное").triggered.connect(lambda: self.toggle_fav(iid))
-        cm = m.addMenu(icon("tag", C["text"], 18), "Категория")
-        a = cm.addAction("Без категории")
+                    tr("Убрать из избранного") if fav else tr("В избранное")).triggered.connect(lambda: self.toggle_fav(iid))
+        cm = m.addMenu(icon("tag", C["text"], 18), tr("Категория"))
+        a = cm.addAction(tr("Без категории"))
         a.setCheckable(True)
         a.setChecked(not it["cat"])
         a.triggered.connect(lambda: self.set_category(iid, ""))
@@ -629,10 +631,10 @@ class MainWindow(QMainWindow):
             a.setChecked(it["cat"] == c)
             a.triggered.connect(lambda _=False, c=c: self.set_category(iid, c))
         cm.addSeparator()
-        cm.addAction(icon("plus", C["text"], 16), "Новая категория…").triggered.connect(lambda: self.set_category_new(iid))
-        m.addAction(icon("edit", C["text"], 18), "Переименовать…").triggered.connect(lambda: self.rename_item(iid))
+        cm.addAction(icon("plus", C["text"], 16), tr("Новая категория…")).triggered.connect(lambda: self.set_category_new(iid))
+        m.addAction(icon("edit", C["text"], 18), tr("Переименовать…")).triggered.connect(lambda: self.rename_item(iid))
         m.addSeparator()
-        m.addAction(icon("trash", C["danger"], 18), "Удалить из библиотеки…").triggered.connect(lambda: self.delete_item(iid))
+        m.addAction(icon("trash", C["danger"], 18), tr("Удалить из библиотеки…")).triggered.connect(lambda: self.delete_item(iid))
         m.exec(pos)
 
     def toggle_fav(self, iid: str):
@@ -660,7 +662,7 @@ class MainWindow(QMainWindow):
         it = self.model.item(iid)
         if not it:
             return
-        name = prompt(self, "Переименовать", "Название видео", it["title"], ok="Сохранить")
+        name = prompt(self, tr("Переименовать"), tr("Название видео"), it["title"], ok=tr("Сохранить"))
         if name:
             it["title"] = name[:120]
             self.model.changed(iid)
@@ -671,9 +673,10 @@ class MainWindow(QMainWindow):
         it = self.model.item(iid)
         if not it:
             return
-        extra = ("Копия файла в библиотеке будет удалена." if it["owned"]
-                 else "Исходный файл на диске останется на месте.")
-        if not confirm(self, f"Удалить «{it['title']}»?", f"Видео исчезнет из библиотеки. {extra}"):
+        extra = (tr("Копия файла в библиотеке будет удалена.") if it["owned"]
+                 else tr("Исходный файл на диске останется на месте."))
+        if not confirm(self, tr("Удалить «{name}»?", name=it['title']),
+                       tr("Видео исчезнет из библиотеки. {extra}", extra=extra)):
             return
         if self._in_player() and self.player.cur == iid:
             self.go(self.scope)
@@ -688,12 +691,12 @@ class MainWindow(QMainWindow):
         self.mark_dirty()
 
     def _new_category_name(self):
-        name = prompt(self, "Новая категория", "Название категории", ok="Создать")
+        name = prompt(self, tr("Новая категория"), tr("Название категории"), ok=tr("Создать"))
         if not name:
             return None
         created = self.core.library.add_category(name)
         if not created:
-            self.say("Такая категория уже есть.", "error")
+            self.say(tr("Такая категория уже есть."), "error")
             for c in self.core.library.categories:
                 if c.casefold() == name.casefold():
                     return c
@@ -707,17 +710,17 @@ class MainWindow(QMainWindow):
 
     def category_menu(self, name: str, pos):
         m = QMenu(self)
-        m.addAction(icon("edit", C["text"], 18), "Переименовать…").triggered.connect(lambda: self.rename_category(name))
-        m.addAction(icon("trash", C["danger"], 18), "Удалить категорию…").triggered.connect(lambda: self.delete_category(name))
+        m.addAction(icon("edit", C["text"], 18), tr("Переименовать…")).triggered.connect(lambda: self.rename_category(name))
+        m.addAction(icon("trash", C["danger"], 18), tr("Удалить категорию…")).triggered.connect(lambda: self.delete_category(name))
         m.exec(pos)
 
     def rename_category(self, name: str):
-        new = prompt(self, "Переименовать категорию", "Название категории", name, ok="Сохранить")
+        new = prompt(self, tr("Переименовать категорию"), tr("Название категории"), name, ok=tr("Сохранить"))
         if not new:
             return
         res = self.core.library.rename_category(name, new)
         if not res:
-            self.say("Не получилось: такое название уже занято.", "error")
+            self.say(tr("Не получилось: такое название уже занято."), "error")
             return
         if self.scope == "cat:" + name:
             self.scope = "cat:" + res
@@ -727,7 +730,8 @@ class MainWindow(QMainWindow):
         self.refresh_view()
 
     def delete_category(self, name: str):
-        if not confirm(self, f"Удалить категорию «{name}»?", "Видео останутся в библиотеке, просто без категории."):
+        if not confirm(self, tr("Удалить категорию «{name}»?", name=name),
+                       tr("Видео останутся в библиотеке, просто без категории.")):
             return
         self.core.library.delete_category(name)
         self.proxy.invalidate()
@@ -742,13 +746,15 @@ class MainWindow(QMainWindow):
             self.idle.set_minutes(int(value))
         elif key == "hide_from_capture":
             self.apply_capture()
+        elif key == "lang":
+            self.say(tr("Язык интерфейса изменится после перезапуска программы."))
 
     def _toggle_capture(self):
         new = not bool(self.s.get("hide_from_capture"))
         self._set("hide_from_capture", new)
         self.settings_page.sync()
         self.apply_capture()
-        self.say("Окно скрыто от захвата экрана" if new else "Захват экрана снова разрешён")
+        self.say(tr("Окно скрыто от захвата экрана") if new else tr("Захват экрана снова разрешён"))
 
     def apply_capture(self):
         flag = bool(self.s.get("hide_from_capture"))
@@ -760,7 +766,7 @@ class MainWindow(QMainWindow):
 
     def change_password(self):
         if ChangePasswordDialog(self.core.auth, self).exec() == QDialog.DialogCode.Accepted:
-            self.say("Пароль изменён", "ok")
+            self.say(tr("Пароль изменён"), "ok")
 
     def make_shortcut(self):
         ok, msg = shortcuts.create_shortcuts()
@@ -769,13 +775,13 @@ class MainWindow(QMainWindow):
     def _update_media_label(self):
         custom = str(self.s.get("media_dir") or "")
         if not custom:
-            self.settings_page.set_media_text("Стандартная (скрытая)")
+            self.settings_page.set_media_text(tr("Стандартная (скрытая)"))
         else:
             txt = custom if len(custom) <= 36 else "…" + custom[-35:]
             self.settings_page.set_media_text(txt)
 
     def choose_media_dir(self):
-        d = QFileDialog.getExistingDirectory(self, "Папка для видео библиотеки")
+        d = QFileDialog.getExistingDirectory(self, tr("Папка для видео библиотеки"))
         if not d:
             return
         probe = Path(d) / f".xt{os.getpid()}.tmp"
@@ -783,11 +789,11 @@ class MainWindow(QMainWindow):
             probe.write_bytes(b"x")
             probe.unlink()
         except OSError:
-            self.say("В эту папку нельзя записывать. Выберите другую.", "error")
+            self.say(tr("В эту папку нельзя записывать. Выберите другую."), "error")
             return
         self._set("media_dir", d)
         self._update_media_label()
-        self.say("Новые видео будут копироваться в выбранную папку", "ok")
+        self.say(tr("Новые видео будут копироваться в выбранную папку"), "ok")
 
     def reset_media_dir(self):
         self._set("media_dir", "")
@@ -801,7 +807,7 @@ class MainWindow(QMainWindow):
             self.mark_dirty()
             for it in orphans:
                 self.thumbs.enqueue(it["id"], it["path"])
-            self.say(f"Найдено потерянных видео: {len(orphans)} — они возвращены в библиотеку", "ok")
+            self.say(tr("Найдено потерянных видео: {n} — они возвращены в библиотеку", n=len(orphans)), "ok")
         if self.checker and self.checker.isRunning():
             return
         pairs = [(i["id"], i["path"]) for i in self.core.library.items.values()]
@@ -812,16 +818,17 @@ class MainWindow(QMainWindow):
     def _missing_result(self, ids):
         self.model.set_missing(set(ids))
         if self._user_rescan:
-            self.say(f"Файлов не найдено: {len(ids)}" if ids else "Проверка завершена: всё на месте", "error" if ids else "ok")
+            self.say(tr("Файлов не найдено: {n}", n=len(ids)) if ids else tr("Проверка завершена: всё на месте"),
+                     "error" if ids else "ok")
         self._user_rescan = False
 
     def clear_library(self):
         if not self.core.library.items:
-            self.say("Библиотека и так пуста")
+            self.say(tr("Библиотека и так пуста"))
             return
-        if not confirm(self, "Очистить библиотеку?",
-                       "Все видео будут удалены из библиотеки. Копии в скрытой папке программы удалятся, "
-                       "исходные файлы на диске не затрагиваются. Это нельзя отменить.", ok="Очистить"):
+        if not confirm(self, tr("Очистить библиотеку?"),
+                       tr("Все видео будут удалены из библиотеки. Копии в скрытой папке программы удалятся, "
+                          "исходные файлы на диске не затрагиваются. Это нельзя отменить."), ok=tr("Очистить")):
             return
         self.go("all")
         for it in list(self.core.library.items.values()):
@@ -835,7 +842,7 @@ class MainWindow(QMainWindow):
         self.core.library.items.clear()
         self.model.reset_all()
         self._save_now()
-        self.say("Библиотека очищена", "ok")
+        self.say(tr("Библиотека очищена"), "ok")
 
     def _refresh_ext_page(self):
         self.ext_page.refresh(self.core.ext, self.core.ext.theme(str(self.s.get("theme"))).id, str(self.s.get("accent")))
@@ -860,14 +867,14 @@ class MainWindow(QMainWindow):
 
     def choose_theme(self, theme_id: str):
         t = self._apply_theme(theme_id, str(self.s.get("accent")))
-        self.say(f"Тема «{t.name}»", "ok")
+        self.say(tr("Тема «{name}»", name=t.name), "ok")
 
     def choose_accent(self, accent_id: str):
         self._apply_theme(str(self.s.get("theme")), accent_id)
 
     def install_extensions(self):
-        files, _ = QFileDialog.getOpenFileNames(self, "Выберите файлы расширений", "",
-                                                "Расширения (*.json *.xtheme);;Все файлы (*.*)")
+        files, _ = QFileDialog.getOpenFileNames(self, tr("Выберите файлы расширений"), "",
+                                                tr("Расширения (*.json *.xtheme);;Все файлы (*.*)"))
         if not files:
             return
         before = set(self.core.ext.themes)
@@ -884,16 +891,17 @@ class MainWindow(QMainWindow):
             self._refresh_ext_page()
         self._refresh_sites_page()
         if errors:
-            self.say(errors[0] + (f" (и ещё {len(errors) - 1})" if len(errors) > 1 else ""), "error")
+            self.say(errors[0] + (tr(" (и ещё {n})", n=len(errors) - 1) if len(errors) > 1 else ""), "error")
         elif done:
-            self.say("Установлено: " + ", ".join(done[:3]) + (f" и ещё {len(done) - 3}" if len(done) > 3 else ""), "ok")
+            self.say(tr("Установлено: {items}", items=", ".join(done[:3]))
+                     + (tr(" и ещё {n}", n=len(done) - 3) if len(done) > 3 else ""), "ok")
 
     def open_ext_folder(self):
         d = self.core.ext.user_dir
         try:
             (d / "themes").mkdir(parents=True, exist_ok=True)
         except OSError as e:
-            self.say(f"Не удалось создать папку: {e.strerror or e}", "error")
+            self.say(tr("Не удалось создать папку: {err}", err=e.strerror or e), "error")
             return
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(d)))
 
@@ -904,18 +912,18 @@ class MainWindow(QMainWindow):
         self._refresh_sites_page()
         if user:
             n = len(self.core.ext.errors)
-            self.say(f"Список обновлён. Тем: {len(self.core.ext.themes)}" + (f", с ошибками файлов: {n}" if n else ""),
-                     "error" if n else "ok")
+            self.say(tr("Список обновлён. Тем: {themes}", themes=len(self.core.ext.themes))
+                     + (tr(", с ошибками файлов: {n}", n=n) if n else ""), "error" if n else "ok")
 
     def remove_extension(self, kind: str, item_id: str):
         item = self.core.ext.themes.get(item_id) if kind == "theme" else self.core.ext.accents.get(item_id)
         if not item:
             return
-        if not confirm(self, f"Удалить «{item.name}»?", "Файл расширения будет удалён с диска."):
+        if not confirm(self, tr("Удалить «{name}»?", name=item.name), tr("Файл расширения будет удалён с диска.")):
             return
         was_active = (kind == "theme" and str(self.s.get("theme")) == item_id)
         if not self.core.ext.remove(kind, item_id):
-            self.say("Не удалось удалить файл расширения", "error")
+            self.say(tr("Не удалось удалить файл расширения"), "error")
             return
         self._apply_theme(self.core.ext.theme(str(self.s.get("theme"))).id if not was_active else "securetube",
                           str(self.s.get("accent")))
@@ -930,7 +938,7 @@ class MainWindow(QMainWindow):
             self.core.sites.save()
             return True
         except OSError as e:
-            self.say(f"Не удалось сохранить список сайтов: {e.strerror or e}", "error")
+            self.say(tr("Не удалось сохранить список сайтов: {err}", err=e.strerror or e), "error")
             return False
 
     def _store_site(self, site) -> bool:
@@ -948,7 +956,7 @@ class MainWindow(QMainWindow):
         if dlg.exec() == QDialog.DialogCode.Accepted and dlg.result_site:
             dlg.result_site.added = time.time()
             if self._store_site(dlg.result_site):
-                self.say(f"Сайт «{dlg.result_site.name}» добавлен", "ok")
+                self.say(tr("Сайт «{name}» добавлен", name=dlg.result_site.name), "ok")
 
     def edit_site(self, site_id: str):
         old = self.core.sites.get(site_id)
@@ -965,7 +973,8 @@ class MainWindow(QMainWindow):
         site = self.core.sites.get(site_id)
         if not site:
             return
-        if not confirm(self, f"Удалить сайт «{site.name}»?", "Сайт и все его сохранённые данные будут удалены."):
+        if not confirm(self, tr("Удалить сайт «{name}»?", name=site.name),
+                       tr("Сайт и все его сохранённые данные будут удалены.")):
             return
         if self.browser.site and self.browser.site.id == site_id:
             self.go("sites")
@@ -979,19 +988,21 @@ class MainWindow(QMainWindow):
         if not manifest:
             return
         if catalog_id in self.core.sites.connected_sources():
-            self.say("Этот сайт уже подключён")
+            self.say(tr("Этот сайт уже подключён"))
             return
         rights = "\n".join("• " + line for line in describe_permissions(manifest))
-        if not confirm(self, f"Подключить «{manifest.name}»?", "Сайт получит только эти права:\n" + rights, ok="Подключить"):
+        if not confirm(self, tr("Подключить «{name}»?", name=manifest.name),
+                       tr("Сайт получит только эти права:\n{rights}", rights=rights), ok=tr("Подключить")):
             return
         if self._store_site(connect_site(manifest)):
-            self.say(f"«{manifest.name}» подключён: он появился в разделе «Мои сайты»", "ok")
+            self.say(tr("«{name}» подключён: он появился в разделе «Мои сайты»", name=manifest.name), "ok")
 
     def open_site(self, site_id: str):
         if self.locked:
             return
         if not HAS_WEB:
-            self.say("Нужен компонент QtWebEngine: выполните pip install -U PySide6 и перезапустите программу", "error")
+            self.say(tr("Нужен компонент QtWebEngine: выполните pip install -U PySide6 и перезапустите программу"),
+                     "error")
             return
         site = self.core.sites.get(site_id)
         if not site:
@@ -1006,27 +1017,29 @@ class MainWindow(QMainWindow):
         try:
             site = self.core.sites.add_allow(site_id, host)
         except (SiteError, KeyError) as e:
-            self.say(str(e) if isinstance(e, SiteError) else "Сайт не найден", "error")
+            self.say(str(e) if isinstance(e, SiteError) else tr("Сайт не найден"), "error")
             return
         self._save_sites()
         self.browser.refresh_allow(site)
         self._refresh_sites_page()
-        self.say(f"Домен {host} разрешён для «{site.name}»", "ok")
+        self.say(tr("Домен {host} разрешён для «{name}»", host=host, name=site.name), "ok")
 
     def open_external(self, url: str):
         if not url.startswith("https://"):
             return
-        if confirm(self, "Открыть во внешнем браузере?", f"{url}\n\nСтраница откроется в обычном браузере уже вне защиты SecureTube.", ok="Открыть"):
+        if confirm(self, tr("Открыть во внешнем браузере?"),
+                   tr("{url}\n\nСтраница откроется в обычном браузере уже вне защиты SecureTube.", url=url),
+                   ok=tr("Открыть")):
             QDesktopServices.openUrl(QUrl(url))
 
     def clear_site_data(self, site_id: str):
-        if not confirm(self, "Очистить данные сайта?", "Cookie, кэш и сохранённый вход будут удалены, сайт откроется заново.", ok="Очистить"):
+        if not confirm(self, tr("Очистить данные сайта?"),
+                       tr("Cookie, кэш и сохранённый вход будут удалены, сайт откроется заново."), ok=tr("Очистить")):
             return
         self.browser.close_site()
         QTimer.singleShot(700, lambda: (self._forget_site_data(site_id), self.open_site(site_id)))
 
     def _web_fs(self, on: bool):
-        """Полный экран из самой страницы (видео): прячем всё лишнее."""
         if on == self._web_fullscreen:
             return
         self._web_fullscreen = on
@@ -1041,15 +1054,15 @@ class MainWindow(QMainWindow):
     def report_status(self, st: dict):
         lib, cfg = st.get("library"), st.get("settings")
         if lib == "recovered":
-            self.say("Библиотека восстановлена из резервной копии", "info")
+            self.say(tr("Библиотека восстановлена из резервной копии"), "info")
         elif lib == "corrupt":
-            self.say("Файл библиотеки повреждён, начата новая. Потерянные видео можно вернуть: "
-                     "Настройки → Проверка библиотеки.", "error")
+            self.say(tr("Файл библиотеки повреждён, начата новая. Потерянные видео можно вернуть: "
+                        "Настройки → Проверка библиотеки."), "error")
             self.rescan()
         if st.get("sites") == "corrupt":
-            self.say("Список сайтов был повреждён и очищен", "error")
+            self.say(tr("Список сайтов был повреждён и очищен"), "error")
         if cfg == "corrupt":
-            self.say("Настройки были повреждены и сброшены к стандартным", "error")
+            self.say(tr("Настройки были повреждены и сброшены к стандартным"), "error")
         self.sidebar.set_compact(bool(self.s.get("sidebar_compact")), animate=False)
         self.settings_page.sync()
         self._update_media_label()

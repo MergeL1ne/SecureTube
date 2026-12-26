@@ -53,7 +53,6 @@ def hline() -> QFrame:
 
 
 class ClickSlider(QSlider):
-    """Слайдер: клик перемещает ползунок в точку клика, при наведении утолщается."""
 
     def __init__(self, thick: int = 4, tip: Optional[Callable[[int], str]] = None):
         super().__init__(Qt.Orientation.Horizontal)
@@ -289,7 +288,6 @@ def _translucent_toplevel(w: QWidget):
 
 
 class Toast(QWidget):
-    """Всплывающее сообщение поверх всего, в том числе поверх видео."""
 
     def __init__(self, host: QWidget):
         super().__init__(None, Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
@@ -359,11 +357,6 @@ class Toast(QWidget):
 
 
 class FloatingHost(QWidget):
-    """Окно-подложка для панели управления в полноэкранном режиме.
-
-    Отдельное окно верхнего уровня всегда рисуется поверх видео,
-    независимо от того, как видеобэкенд выводит картинку.
-    """
 
     def __init__(self):
         super().__init__(None, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint |

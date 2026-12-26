@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from .fsutil import atomic_write
+from .i18n import tr
 from .sitepolicy import MAX_SITES, Site, SiteError, parse_site, validate_domain
 from .util import VIDEO_EXTS, clean_title, norm_path
 from .vault import Vault, VaultError
@@ -20,7 +21,6 @@ def new_id() -> str:
 
 
 class SecureFile:
-    """чето важное, зашифрованное в хранилище. Может быть повреждено, тогда читается из резервной копии"""
 
     def __init__(self, path: Path, vault: Vault, label: str):
         self.path, self.vault, self.label = Path(path), vault, label
@@ -31,7 +31,6 @@ class SecureFile:
         return self.vault.open(p.read_bytes(), self.label)
 
     def read(self) -> Tuple[Optional[bytes], str]:
-        """-> (данные|None, 'ok' | 'new' | 'recovered' | 'corrupt')"""
         if self.path.exists():
             try:
                 data = self._decode(self.path)
@@ -87,12 +86,14 @@ DEFAULTS = {
     "geometry": "",
     "theme": "securetube",
     "accent": "",
+    "lang": "ru",
 }
 CHOICES = {
     "storage_mode": ("copy", "link"),
     "sort": ("added_desc", "added_asc", "title_asc", "title_desc", "dur_desc", "dur_asc", "size_desc"),
     "card_size": (0, 1, 2),
     "idle_lock_min": (0, 1, 5, 15),
+    "lang": ("ru", "en"),
 }
 
 
@@ -247,7 +248,8 @@ class Library:
                     size = p.stat().st_size
                 except OSError:
                     continue
-                it = make_item(str(p), owned=True, orig="", title=f"Видео {len(self.items) + len(out) + 1}", size=size)
+                it = make_item(str(p), owned=True, orig="",
+                               title=tr("Видео {n}", n=len(self.items) + len(out) + 1), size=size)
                 it["id"] = p.stem if p.stem.isalnum() else it["id"]
                 out.append(it)
                 self.items[it["id"]] = it
@@ -255,7 +257,6 @@ class Library:
 
 
 class SiteBook:
-    """Подключённые сайты. Хранятся зашифрованно, как и библиотека."""
 
     def __init__(self, file: SecureFile):
         self.file = file
@@ -282,7 +283,7 @@ class SiteBook:
 
     def add(self, site: Site) -> None:
         if site.id not in self.sites and len(self.sites) >= MAX_SITES:
-            raise SiteError(f"Слишком много сайтов (максимум {MAX_SITES})")
+            raise SiteError(tr("Слишком много сайтов (максимум {max})", max=MAX_SITES))
         self.sites[site.id] = site
 
     def remove(self, site_id: str) -> Optional[Site]:
@@ -292,12 +293,11 @@ class SiteBook:
         return self.sites.get(site_id)
 
     def add_allow(self, site_id: str, host: str) -> Site:
-        """Разрешить ещё один домен. Рекламные и локальные адреса отклоняются проверкой."""
         site = self.sites[site_id]
         d = validate_domain(host)
         if d not in site.effective_allow():
             if len(site.allow) >= 20:
-                raise SiteError("Слишком много разрешённых доменов (максимум 20)")
+                raise SiteError(tr("Слишком много разрешённых доменов (максимум 20)"))
             site.allow.append(d)
         return site
 

@@ -10,7 +10,6 @@ from .extensions import BUILTIN, Accent, Theme, lum, mix, with_accent
 
 
 def flags(*fl) -> int:
-    """Склейка флагов Qt в int (безопасно даже для флагов из разных enum)."""
     r = 0
     for f in fl:
         r |= int(getattr(f, "value", f))
@@ -31,12 +30,10 @@ R.update(_radii(BUILTIN.radius))
 
 
 def on_change(fn: Callable[[], None]) -> None:
-    """Подписка на смену темы (перекрасить иконки, перерисовать)."""
     _listeners.append(fn)
 
 
 def apply(theme: Theme, accent: Optional[Accent] = None) -> None:
-    """Применяет тему и (необязательно) свой акцент ко всему приложению."""
     global IS_DARK
     colors = dict(theme.colors)
     if accent is not None:
@@ -54,7 +51,6 @@ def apply(theme: Theme, accent: Optional[Accent] = None) -> None:
 
 
 def decorate(hwnd: int) -> None:
-    """Заголовок окна под цвет темы (Windows)."""
     winutil.dark_titlebar(hwnd, C["panel"], C["text"], IS_DARK)
 
 

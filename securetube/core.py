@@ -32,7 +32,6 @@ class Core:
         self.ext = ExtensionManager(self.root / "ext", [paths.resource("extensions")])
 
     def load(self) -> dict:
-        """Загружает настройки и библиотеку; возвращает статусы для сообщений."""
         return {"settings": self.settings.load(), "library": self.library.load(), "sites": self.sites.load()}
 
     def media_dir(self) -> Path:
@@ -45,7 +44,6 @@ class Core:
 
 
 def reset_keys(root: Optional[Path] = None) -> None:
-    """Начать заново, если ключ не читается. Видео в папке media не трогаем."""
     root = Path(root) if root else paths.data_root()
     for name in ("core", "cache"):
         shutil.rmtree(root / name, ignore_errors=True)

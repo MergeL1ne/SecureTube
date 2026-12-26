@@ -6,6 +6,7 @@ from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QLineEdit, QMessage
 
 from . import theme
 from .auth import MIN_PASSWORD
+from .i18n import tr
 from .icons import logo_pixmap
 from .util import fmt_ban
 
@@ -22,14 +23,14 @@ class DarkDialog(QDialog):
         theme.decorate(int(self.winId()))
 
 
-def confirm(parent, title: str, text: str, ok: str = "Удалить", cancel: str = "Отмена") -> bool:
+def confirm(parent, title: str, text: str, ok: str | None = None, cancel: str | None = None) -> bool:
     box = DarkMessageBox(parent)
     box.setWindowTitle("SecureTube")
     box.setIcon(QMessageBox.Icon.NoIcon)
     box.setText(f"<b>{title}</b>")
     box.setInformativeText(text)
-    okb = box.addButton(ok, QMessageBox.ButtonRole.AcceptRole)
-    cb = box.addButton(cancel, QMessageBox.ButtonRole.RejectRole)
+    okb = box.addButton(ok or tr("Удалить"), QMessageBox.ButtonRole.AcceptRole)
+    cb = box.addButton(cancel or tr("Отмена"), QMessageBox.ButtonRole.RejectRole)
     box.setDefaultButton(cb)
     box.exec()
     return box.clickedButton() is okb
@@ -41,7 +42,7 @@ def notify(parent, title: str, text: str) -> None:
     box.setIcon(QMessageBox.Icon.NoIcon)
     box.setText(f"<b>{title}</b>")
     box.setInformativeText(text)
-    box.addButton("Понятно", QMessageBox.ButtonRole.AcceptRole)
+    box.addButton(tr("Понятно"), QMessageBox.ButtonRole.AcceptRole)
     box.exec()
 
 
@@ -65,14 +66,14 @@ class LoginDialog(DarkDialog):
         word = QLabel('<span style="font-weight:800;">Secure</span><span style="font-weight:400;">Tube</span>')
         word.setStyleSheet("font-size:28px;")
         word.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        hint = QLabel("Введите пароль")
+        hint = QLabel(tr("Введите пароль"))
         hint.setObjectName("muted")
         hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.edit = QLineEdit()
         self.edit.setEchoMode(QLineEdit.EchoMode.Password)
-        self.edit.setPlaceholderText("Пароль")
+        self.edit.setPlaceholderText(tr("Пароль"))
         self.edit.returnPressed.connect(self.try_login)
-        self.btn = QPushButton("Войти")
+        self.btn = QPushButton(tr("Войти"))
         self.btn.setObjectName("primary")
         self.btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn.clicked.connect(self.try_login)
@@ -96,7 +97,7 @@ class LoginDialog(DarkDialog):
     def block(self, sec: int):
         self.edit.setDisabled(True)
         self.btn.setDisabled(True)
-        self.msg.setText(f"Доступ заблокирован.\nОсталось: {fmt_ban(sec)}")
+        self.msg.setText(tr("Доступ заблокирован.\nОсталось: {left}", left=fmt_ban(sec)))
         QTimer.singleShot(3500, self.reject)
 
     def _do_shake(self):
@@ -115,7 +116,7 @@ class LoginDialog(DarkDialog):
         if res == "ok":
             self.accept()
         elif res == "wrong":
-            self.msg.setText(f"Неверный пароль. Осталось попыток: {val}")
+            self.msg.setText(tr("Неверный пароль. Осталось попыток: {left}", left=val))
             self._do_shake()
             self.edit.setDisabled(True)           
             self.btn.setDisabled(True)
@@ -133,17 +134,17 @@ class ChangePasswordDialog(DarkDialog):
     def __init__(self, auth, parent=None):
         super().__init__(parent)
         self.auth = auth
-        self.setWindowTitle("Смена пароля")
+        self.setWindowTitle(tr("Смена пароля"))
         self.setFixedWidth(400)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(28, 26, 28, 24)
         lay.setSpacing(10)
-        title = QLabel("Смена пароля")
+        title = QLabel(tr("Смена пароля"))
         title.setObjectName("h2")
         lay.addWidget(title)
-        self.old = self._field("Текущий пароль")
-        self.new = self._field(f"Новый пароль (не короче {MIN_PASSWORD} символов)")
-        self.rep = self._field("Повторите новый пароль")
+        self.old = self._field(tr("Текущий пароль"))
+        self.new = self._field(tr("Новый пароль (не короче {min} символов)", min=MIN_PASSWORD))
+        self.rep = self._field(tr("Повторите новый пароль"))
         for e in (self.old, self.new, self.rep):
             lay.addWidget(e)
         self.msg = QLabel("")
@@ -153,9 +154,9 @@ class ChangePasswordDialog(DarkDialog):
         lay.addWidget(self.msg)
         row = QHBoxLayout()
         row.addStretch(1)
-        cancel = QPushButton("Отмена")
+        cancel = QPushButton(tr("Отмена"))
         cancel.clicked.connect(self.reject)
-        self.ok = QPushButton("Сменить пароль")
+        self.ok = QPushButton(tr("Сменить пароль"))
         self.ok.setObjectName("primary")
         self.ok.clicked.connect(self._submit)
         row.addWidget(cancel)
@@ -171,20 +172,20 @@ class ChangePasswordDialog(DarkDialog):
 
     def _submit(self):
         if self.new.text() != self.rep.text():
-            self.msg.setText("Новые пароли не совпадают.")
+            self.msg.setText(tr("Новые пароли не совпадают."))
             return
         res = self.auth.set_password(self.old.text(), self.new.text())
         if res == "ok":
             self.accept()
         elif res == "short":
-            self.msg.setText(f"Новый пароль слишком короткий: нужно не меньше {MIN_PASSWORD} символов.")
+            self.msg.setText(tr("Новый пароль слишком короткий: нужно не меньше {min} символов.", min=MIN_PASSWORD))
         elif res == "wrong":
-            self.msg.setText("Текущий пароль неверный. Неверные попытки считаются так же, как при входе.")
+            self.msg.setText(tr("Текущий пароль неверный. Неверные попытки считаются так же, как при входе."))
         else:
-            self.msg.setText("Слишком много неверных попыток — смена пароля заблокирована.")
+            self.msg.setText(tr("Слишком много неверных попыток — смена пароля заблокирована."))
 
 
-def prompt(parent, title: str, label: str, text: str = "", ok: str = "Готово"):
+def prompt(parent, title: str, label: str, text: str = "", ok: str | None = None):
     dlg = DarkDialog(parent)
     dlg.setWindowTitle(title)
     dlg.setFixedWidth(400)
@@ -198,9 +199,9 @@ def prompt(parent, title: str, label: str, text: str = "", ok: str = "Готов
     edit.selectAll()
     row = QHBoxLayout()
     row.addStretch(1)
-    cancel = QPushButton("Отмена")
+    cancel = QPushButton(tr("Отмена"))
     cancel.clicked.connect(dlg.reject)
-    okb = QPushButton(ok)
+    okb = QPushButton(ok or tr("Готово"))
     okb.setObjectName("primary")
     okb.clicked.connect(dlg.accept)
     edit.returnPressed.connect(dlg.accept)

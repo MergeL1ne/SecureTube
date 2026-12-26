@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QPushButton, QScroll
                                QWidget)
 
 from . import APP_NAME, APP_VERSION
+from .i18n import tr
 from .widgets import Segmented, Switch, hline
 
 
@@ -37,20 +38,23 @@ class SettingsPage(QScrollArea):
         self.setWidget(host)
         self._ctl: dict = {}
 
-        h = QLabel("Настройки")
+        h = QLabel(tr("Настройки"))
         h.setObjectName("h1")
         self.col.addWidget(h)
 
-        c = self._card("Видео и библиотека")
-        self._ctl["storage_mode"] = self._seg("storage_mode", [("copy", "Копировать"), ("link", "Не копировать")])
-        self._row(c, "Как добавлять видео", "Копия хранится в скрытой папке программы и не зависит от исходного файла. "
-                  "«Не копировать» — только ссылка: быстро и без лишнего места на диске.", self._ctl["storage_mode"])
+        c = self._card(tr("Видео и библиотека"))
+        self._ctl["storage_mode"] = self._seg("storage_mode", [("copy", tr("Копировать")), ("link", tr("Не копировать"))])
+        self._row(c, tr("Как добавлять видео"),
+                  tr("Копия хранится в скрытой папке программы и не зависит от исходного файла. "
+                     "«Не копировать» — только ссылка: быстро и без лишнего места на диске."),
+                  self._ctl["storage_mode"])
         self._ctl["delete_originals"] = self._sw("delete_originals")
-        self._row(c, "Удалять оригинал после копирования", "Освобождает место: исходный файл удаляется, "
-                  "когда копия в библиотеке готова.", self._ctl["delete_originals"])
+        self._row(c, tr("Удалять оригинал после копирования"),
+                  tr("Освобождает место: исходный файл удаляется, когда копия в библиотеке готова."),
+                  self._ctl["delete_originals"])
         self.media_label = QLabel("")
         self.media_label.setObjectName("muted")
-        b1, b2 = QPushButton("Выбрать…"), QPushButton("Сбросить")
+        b1, b2 = QPushButton(tr("Выбрать…")), QPushButton(tr("Сбросить"))
         b1.clicked.connect(self.chooseMedia)
         b2.clicked.connect(self.resetMedia)
         box = QWidget()
@@ -59,46 +63,54 @@ class SettingsPage(QScrollArea):
         bl.addWidget(self.media_label)
         bl.addWidget(b1)
         bl.addWidget(b2)
-        self._row(c, "Папка для видео", "Только для новых видео. Уже добавленные остаются на месте.", box)
-        b3 = QPushButton("Проверить")
+        self._row(c, tr("Папка для видео"), tr("Только для новых видео. Уже добавленные остаются на месте."), box)
+        b3 = QPushButton(tr("Проверить"))
         b3.clicked.connect(self.rescan)
-        self._row(c, "Проверка библиотеки", "Найдёт видео, чьи файлы пропали, и вернёт потерянные копии.", b3, last=True)
+        self._row(c, tr("Проверка библиотеки"), tr("Найдёт видео, чьи файлы пропали, и вернёт потерянные копии."), b3, last=True)
 
-        c = self._card("Вид и просмотр")
-        self._ctl["card_size"] = self._seg("card_size", [(0, "Мелкие"), (1, "Средние"), (2, "Крупные")])
-        self._row(c, "Размер карточек", "", self._ctl["card_size"])
+        c = self._card(tr("Вид и просмотр"))
+        self._ctl["card_size"] = self._seg("card_size", [(0, tr("Мелкие")), (1, tr("Средние")), (2, tr("Крупные"))])
+        self._row(c, tr("Размер карточек"), "", self._ctl["card_size"])
         self._ctl["autoplay_next"] = self._sw("autoplay_next")
-        self._row(c, "Автопереход к следующему", "Когда видео закончилось, включается следующее из списка.", self._ctl["autoplay_next"])
+        self._row(c, tr("Автопереход к следующему"), tr("Когда видео закончилось, включается следующее из списка."),
+                  self._ctl["autoplay_next"])
         self._ctl["remember_position"] = self._sw("remember_position")
-        self._row(c, "Продолжать с места остановки", "Выключено — программа не запоминает, что и до какого момента вы смотрели.",
+        self._row(c, tr("Продолжать с места остановки"),
+                  tr("Выключено — программа не запоминает, что и до какого момента вы смотрели."),
                   self._ctl["remember_position"], last=True)
 
-        c = self._card("Безопасность")
-        b4 = QPushButton("Сменить…")
+        c = self._card(tr("Безопасность"))
+        b4 = QPushButton(tr("Сменить…"))
         b4.clicked.connect(self.changePassword)
-        self._row(c, "Пароль", f"Не короче 8 символов. После трёх неверных попыток вход блокируется на 24 часа.", b4)
+        self._row(c, tr("Пароль"), tr("Не короче 8 символов. После трёх неверных попыток вход блокируется на 24 часа."), b4)
         self._ctl["lock_on_minimize"] = self._sw("lock_on_minimize")
-        self._row(c, "Блокировать при сворачивании", "Видео встаёт на паузу, окно скрывается, нужен пароль.", self._ctl["lock_on_minimize"])
-        self._ctl["idle_lock_min"] = self._seg("idle_lock_min", [(0, "Выкл"), (1, "1 мин"), (5, "5 мин"), (15, "15 мин")])
-        self._row(c, "Блокировка при бездействии", "Срабатывает, когда видео на паузе и вы ничего не делаете.", self._ctl["idle_lock_min"])
+        self._row(c, tr("Блокировать при сворачивании"), tr("Видео встаёт на паузу, окно скрывается, нужен пароль."),
+                  self._ctl["lock_on_minimize"])
+        self._ctl["idle_lock_min"] = self._seg("idle_lock_min", [(0, tr("Выкл")), (1, tr("1 мин")), (5, tr("5 мин")),
+                                                                 (15, tr("15 мин"))])
+        self._row(c, tr("Блокировка при бездействии"), tr("Срабатывает, когда видео на паузе и вы ничего не делаете."),
+                  self._ctl["idle_lock_min"])
         self._ctl["hide_from_capture"] = self._sw("hide_from_capture")
-        self._row(c, "Скрывать окно от захвата экрана", "Окно не попадает в скриншоты и демонстрацию экрана (Ctrl+H).",
+        self._row(c, tr("Скрывать окно от захвата экрана"),
+                  tr("Окно не попадает в скриншоты и демонстрацию экрана (Ctrl+H)."),
                   self._ctl["hide_from_capture"])
-        b5 = QPushButton("Заблокировать")
+        b5 = QPushButton(tr("Заблокировать"))
         b5.clicked.connect(self.lockNow)
-        self._row(c, "Заблокировать сейчас", "Ctrl+L", b5, last=True)
+        self._row(c, tr("Заблокировать сейчас"), "Ctrl+L", b5, last=True)
 
-        c = self._card("Приложение")
-        b6 = QPushButton("Создать ярлык")
+        c = self._card(tr("Приложение"))
+        self._ctl["lang"] = self._seg("lang", [("ru", "Русский"), ("en", "English")])
+        self._row(c, tr("Язык интерфейса"), tr("Применяется после перезапуска программы."), self._ctl["lang"])
+        b6 = QPushButton(tr("Создать ярлык"))
         b6.clicked.connect(self.makeShortcut)
-        self._row(c, "Ярлык на рабочем столе", "Запуск в один клик, значок SecureTube.", b6)
-        b7 = QPushButton("Очистить…")
+        self._row(c, tr("Ярлык на рабочем столе"), tr("Запуск в один клик, значок SecureTube."), b6)
+        b7 = QPushButton(tr("Очистить…"))
         b7.setObjectName("danger")
         b7.clicked.connect(self.clearLibrary)
-        self._row(c, "Очистить библиотеку", "Удаляет все видео из библиотеки; копии в скрытой папке удаляются, "
-                  "исходные файлы не затрагиваются.", b7)
-        about = QLabel(f"{APP_NAME} {APP_VERSION}. Видео, превью и настройки хранятся только на этом компьютере, "
-                       "без аккаунтов, рекламы и интернета.")
+        self._row(c, tr("Очистить библиотеку"),
+                  tr("Удаляет все видео из библиотеки; копии в скрытой папке удаляются, исходные файлы не затрагиваются."), b7)
+        about = QLabel(tr("{app} {version}. Видео, превью и настройки хранятся только на этом компьютере, "
+                          "без аккаунтов, рекламы и интернета.", app=APP_NAME, version=APP_VERSION))
         about.setObjectName("muted")
         about.setWordWrap(True)
         c.addWidget(about)

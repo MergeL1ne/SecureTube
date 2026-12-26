@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import Tuple
 
 from . import APP_NAME, paths
+from .i18n import tr
 
 
 def launch_target() -> Tuple[str, str, str, str]:
-    """(программа, аргументы, рабочая папка, значок)"""
     if paths.is_frozen():
         exe = sys.executable
         return exe, "", str(paths.app_dir()), f"{exe},0"
@@ -58,7 +58,7 @@ def build_script(desktop: bool = True, start_menu: bool = True) -> str:
 
 def create_shortcuts(desktop: bool = True, start_menu: bool = True) -> Tuple[bool, str]:
     if os.name != "nt":
-        return False, "Ярлыки создаются только в Windows"
+        return False, tr("Ярлыки создаются только в Windows")
     enc = base64.b64encode(build_script(desktop, start_menu).encode("utf-16-le")).decode()
     try:
         r = subprocess.run(
@@ -66,12 +66,12 @@ def create_shortcuts(desktop: bool = True, start_menu: bool = True) -> Tuple[boo
              "-EncodedCommand", enc],
             capture_output=True, text=True, timeout=40, creationflags=0x08000000)
     except (OSError, subprocess.SubprocessError) as e:
-        return False, f"Не удалось запустить PowerShell: {e}"
+        return False, tr("Не удалось запустить PowerShell: {err}", err=e)
     if r.returncode != 0:
-        return False, "Не удалось создать ярлык. Проверьте права на запись в рабочий стол."
+        return False, tr("Не удалось создать ярлык. Проверьте права на запись в рабочий стол.")
     places = []
     if desktop:
-        places.append("на рабочем столе")
+        places.append(tr("на рабочем столе"))
     if start_menu:
-        places.append("в меню «Пуск»")
-    return True, "Ярлык SecureTube создан " + " и ".join(places)
+        places.append(tr("в меню «Пуск»"))
+    return True, tr("Ярлык SecureTube создан {places}", places=tr(" и ").join(places))

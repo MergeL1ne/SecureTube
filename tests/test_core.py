@@ -78,6 +78,22 @@ class T(unittest.TestCase):
         c.settings.set("storage_mode", "rm -rf"); self.assertEqual(c.settings.get("storage_mode"), "copy")
         c.settings.set("idle_lock_min", True); self.assertEqual(c.settings.get("idle_lock_min"), 5)
         c.settings.set("autoplay_next", "yes"); self.assertEqual(c.settings.get("autoplay_next"), True)
+        c.settings.set("lang", "en"); self.assertEqual(c.settings.get("lang"), "en")
+        c.settings.set("lang", "de"); self.assertEqual(c.settings.get("lang"), "ru")
+    def test_i18n_switches_language(self):
+        from securetube import i18n, sitepolicy as sp
+        old = i18n.get_language()
+        try:
+            i18n.set_language("en")
+            self.assertEqual(util.fmt_size(1536), "1.5 KB")
+            self.assertEqual(util.fmt_total(3 * 3600000 + 12 * 60000), "3 h 12 min")
+            self.assertEqual(i18n.tr("Что-то пошло не так"), "Something went wrong")
+            self.assertEqual(i18n.tr("Нет такого ключа"), "Нет такого ключа")
+            site = sp.new_site("Demo", "https://example.com", js=False)
+            self.assertIn("disabled", "\n".join(sp.describe_permissions(site)))
+            i18n.set_language("xx"); self.assertEqual(i18n.get_language(), "ru")
+        finally:
+            i18n.set_language(old)
     def test_item_normalization_drops_garbage(self):
         c = Core(self.root); c.load()
         blob = json.dumps({"items": [{"id": "x", "path": "/ok.mp4", "dur": "bad", "fav": 1}, {"path": ""}, 5], "cats": ["A", "A", "", 3]})
@@ -180,7 +196,6 @@ class T(unittest.TestCase):
 
 
 class Migration(unittest.TestCase):
-    """Переименование XXXtube -> SecureTube не должно терять данные пользователя."""
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.base = Path(self.tmp.name)
         self.old_env = {k: os.environ.get(k) for k in ("XDG_DATA_HOME", "SECURETUBE_HOME", "LOCALAPPDATA")}

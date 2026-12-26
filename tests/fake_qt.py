@@ -41,7 +41,6 @@ class _Index:
 
 
 class _QUrl(_Any):
-    """Рабочая мини-версия QUrl: нужны scheme/host/toString."""
     def __init__(self, text=""):
         from urllib.parse import urlsplit
         self._t = text if isinstance(text, str) else ""

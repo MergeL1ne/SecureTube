@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from .fsutil import atomic_write
+from .i18n import tr
 
 MAGIC = b"XK1"
 _ENTROPY = b"XXXtube/keywrap/v1"
@@ -13,7 +14,7 @@ M_DPAPI, M_PLAIN = 1, 2
 
 
 class KeyUnavailable(Exception):
-    """Ключ есть, но прочитать его нельзя (другой пользователь/ПК, повреждение)."""
+    pass
 
 
 def _dpapi(data: bytes, protect: bool) -> bytes:
@@ -82,22 +83,22 @@ class KeyStore:
         try:
             raw = self.path.read_bytes()
         except OSError as e:
-            raise KeyUnavailable(f"Не удалось прочитать файл ключа: {e}") from e
+            raise KeyUnavailable(tr("Не удалось прочитать файл ключа: {err}", err=e)) from e
         if len(raw) < 5 or raw[:3] != MAGIC:
-            raise KeyUnavailable("Файл ключа повреждён")
+            raise KeyUnavailable(tr("Файл ключа повреждён"))
         method, payload = raw[3], raw[4:]
         if method == M_DPAPI:
             if os.name != "nt":
-                raise KeyUnavailable("Ключ создан в Windows и не читается в этой системе")
+                raise KeyUnavailable(tr("Ключ создан в Windows и не читается в этой системе"))
             try:
                 key = _dpapi(payload, False)
             except OSError as e:
-                raise KeyUnavailable("Данные созданы под другой учётной записью Windows "
-                                     "или на другом компьютере") from e
+                raise KeyUnavailable(tr("Данные созданы под другой учётной записью Windows "
+                                        "или на другом компьютере")) from e
         elif method == M_PLAIN:
             key = payload
         else:
-            raise KeyUnavailable("Неизвестный формат ключа")
+            raise KeyUnavailable(tr("Неизвестный формат ключа"))
         if len(key) != 32:
-            raise KeyUnavailable("Файл ключа повреждён")
+            raise KeyUnavailable(tr("Файл ключа повреждён"))
         return key

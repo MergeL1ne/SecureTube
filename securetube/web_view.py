@@ -7,6 +7,7 @@ from PySide6.QtCore import QPoint, Qt, QTimer, QUrl, Signal
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QMenu, QProgressBar, QPushButton,
                                QVBoxLayout, QWidget)
 
+from .i18n import tr
 from .icons import icon
 from .sitepolicy import HARD_BLOCK, REASONS, Site, decide
 from .theme import C
@@ -33,7 +34,6 @@ if HAS_WEB:
     _PINGS = tuple(getattr(_RT, n) for n in ("ResourceTypePing", "ResourceTypeCspReport") if hasattr(_RT, n))
 
     class Gate(QWebEngineUrlRequestInterceptor):
-        """Решает судьбу каждого сетевого запроса страницы. При любой ошибке запрос блокируется."""
         blocked = Signal(str, str)                    
 
         def __init__(self, parent=None):
@@ -62,7 +62,6 @@ if HAS_WEB:
                 info.block(True)
 
     class _Popup(QWebEnginePage):
-        """Ловит попытку открыть новое окно: само окно не создаётся, адрес уходит на проверку."""
         requested = Signal(QUrl)
 
         def acceptNavigationRequest(self, url, nav_type, is_main_frame):
@@ -144,7 +143,6 @@ if HAS_WEB:
 
 
 class SiteBrowser(QWidget):
-    """Панель просмотра: кнопки навигации, адрес (только чтение), щит, уведомления."""
     closeRequested = Signal()
     allowDomain = Signal(str, str)         
     externalRequested = Signal(str)
@@ -167,10 +165,10 @@ class SiteBrowser(QWidget):
         tl = QHBoxLayout(self.toolbar)
         tl.setContentsMargins(12, 8, 12, 8)
         tl.setSpacing(4)
-        self.b_back = icon_button("back", "Назад", 38, 20)
-        self.b_fwd = icon_button("forward", "Вперёд", 38, 20)
-        self.b_reload = icon_button("reload", "Обновить", 38, 20)
-        self.b_home = icon_button("home", "Главная страница сайта", 38, 20)
+        self.b_back = icon_button("back", tr("Назад"), 38, 20)
+        self.b_fwd = icon_button("forward", tr("Вперёд"), 38, 20)
+        self.b_reload = icon_button("reload", tr("Обновить"), 38, 20)
+        self.b_home = icon_button("home", tr("Главная страница сайта"), 38, 20)
         hostbox = QFrame()
         hostbox.setObjectName("segbox")
         hl = QHBoxLayout(hostbox)
@@ -182,15 +180,15 @@ class SiteBrowser(QWidget):
         hl.addWidget(self.lock_icon)
         hl.addWidget(self.host_label, 1)
         hostbox.setFixedHeight(38)
-        self.b_shield = QPushButton(" Щит")
+        self.b_shield = QPushButton(tr(" Щит"))
         self.b_shield.setObjectName("ghost")
         self.b_shield.setIcon(icon("shield", C["ok"], 18))
         self.b_shield.setCursor(Qt.CursorShape.PointingHandCursor)
         self.b_shield.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.b_shield.clicked.connect(self._shield_menu)
-        self.b_clear = icon_button("trash", "Очистить данные сайта и открыть заново", 38, 20)
-        self.b_ext = icon_button("external", "Открыть во внешнем браузере", 38, 20)
-        self.b_close = icon_button("close", "Закрыть сайт", 38, 20)
+        self.b_clear = icon_button("trash", tr("Очистить данные сайта и открыть заново"), 38, 20)
+        self.b_ext = icon_button("external", tr("Открыть во внешнем браузере"), 38, 20)
+        self.b_close = icon_button("close", tr("Закрыть сайт"), 38, 20)
         for w in (self.b_back, self.b_fwd, self.b_reload, self.b_home):
             tl.addWidget(w)
         tl.addSpacing(6)
@@ -208,9 +206,9 @@ class SiteBrowser(QWidget):
         nl.setSpacing(8)
         self.notice_label = QLabel("")
         self.notice_label.setWordWrap(True)
-        self.b_n_allow = QPushButton("Разрешить домен")
-        self.b_n_ext = QPushButton("Открыть снаружи")
-        self.b_n_close = icon_button("close", "Скрыть", 30, 16)
+        self.b_n_allow = QPushButton(tr("Разрешить домен"))
+        self.b_n_ext = QPushButton(tr("Открыть снаружи"))
+        self.b_n_close = icon_button("close", tr("Скрыть"), 30, 16)
         for b in (self.b_n_allow, self.b_n_ext):
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -273,7 +271,8 @@ class SiteBrowser(QWidget):
         self._page.fullscreenChanged.connect(self._on_fullscreen)
         self._page.urlChanged.connect(lambda u: self.host_label.setText(u.host() or site.host))
         self._page.loadProgress.connect(self._on_progress)
-        self._page.renderProcessTerminated.connect(lambda *a: self._show_notice("Страница аварийно закрылась. Нажмите «Обновить»."))
+        self._page.renderProcessTerminated.connect(
+            lambda *a: self._show_notice(tr("Страница аварийно закрылась. Нажмите «Обновить».")))
         self._view = QWebEngineView(self)
         self._view.setPage(self._page)
         self._view.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
@@ -297,7 +296,6 @@ class SiteBrowser(QWidget):
         QTimer.singleShot(300, gate.deleteLater)
 
     def refresh_allow(self, site: Site) -> None:
-        """После «Разрешить домен»: обновляем правила и перезагружаем."""
         if self._gate is None or self.site is None or site.id != self.site.id:
             return
         self.site = site
@@ -328,7 +326,8 @@ class SiteBrowser(QWidget):
         host = QUrl(url).host()
         self._notice_url = url
         hard = reason in HARD_BLOCK
-        text = f"Переход на «{host or url}» заблокирован: {REASONS.get(reason, reason)}."
+        text = tr("Переход на «{target}» заблокирован: {reason}.", target=host or url,
+                  reason=tr(REASONS.get(reason, reason)))
         self._show_notice(text, allow=(not hard and bool(host)), external=(url.startswith("https://") and reason == "not_allowed"))
 
     def _on_popup(self, url: QUrl) -> None:
@@ -340,7 +339,7 @@ class SiteBrowser(QWidget):
 
     def _on_download(self, dl) -> None:
         dl.cancel()
-        self._show_notice("Загрузка файлов отключена в целях безопасности.")
+        self._show_notice(tr("Загрузка файлов отключена в целях безопасности."))
 
     def _show_notice(self, text: str, allow: bool = False, external: bool = False) -> None:
         self.notice_label.setText(text)
@@ -368,25 +367,26 @@ class SiteBrowser(QWidget):
 
     def _update_shield(self) -> None:
         total = sum(v[0] for v in self._blocked.values())
-        self.b_shield.setText(f" Щит: {total}" if total else " Щит")
-        self.b_shield.setToolTip("Заблокированные запросы: нажмите, чтобы посмотреть и разрешить нужные домены" if total
-                                 else "Ничего не заблокировано")
+        self.b_shield.setText(tr(" Щит: {n}", n=total) if total else tr(" Щит"))
+        self.b_shield.setToolTip(tr("Заблокированные запросы: нажмите, чтобы посмотреть и разрешить нужные домены")
+                                 if total else tr("Ничего не заблокировано"))
 
     def _shield_menu(self) -> None:
         m = QMenu(self)
         total = sum(v[0] for v in self._blocked.values())
-        head = m.addAction(f"Заблокировано запросов: {total}" if total else "Пока ничего не заблокировано")
+        head = m.addAction(tr("Заблокировано запросов: {n}", n=total) if total else tr("Пока ничего не заблокировано"))
         head.setEnabled(False)
         if self._blocked:
             m.addSeparator()
         for host, (n, reason) in sorted(self._blocked.items(), key=lambda kv: -kv[1][0])[:12]:
             if reason in HARD_BLOCK or reason == "ping":
-                a = m.addAction(f"{host}  ×{n}   ({REASONS.get(reason, reason)})")
+                a = m.addAction(tr("{host}  ×{n}   ({reason})", host=host, n=n,
+                                   reason=tr(REASONS.get(reason, reason))))
                 a.setEnabled(False)
             else:
-                a = m.addAction(f"Разрешить {host}  ×{n}")
+                a = m.addAction(tr("Разрешить {host}  ×{n}", host=host, n=n))
                 a.triggered.connect(lambda _=False, h=host: self.site and self.allowDomain.emit(self.site.id, h))
         if self._blocked:
             m.addSeparator()
-            m.addAction("Сбросить счётчик").triggered.connect(lambda: (self._blocked.clear(), self._update_shield()))
+            m.addAction(tr("Сбросить счётчик")).triggered.connect(lambda: (self._blocked.clear(), self._update_shield()))
         m.exec(self.b_shield.mapToGlobal(QPoint(0, self.b_shield.height() + 4)))

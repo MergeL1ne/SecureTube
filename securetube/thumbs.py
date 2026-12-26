@@ -13,11 +13,6 @@ SETTLE_MS = 650
 
 
 class Thumbnailer(QObject):
-    """Последовательно открывает файлы, снимает кадр с ~10% и узнаёт длительность.
-
-    done(item_id, jpeg_bytes | None, duration_ms). Если кадр взять не удалось,
-    jpeg_bytes = None, а карточка получит аккуратную заглушку.
-    """
     done = Signal(str, object, int)
 
     def __init__(self, parent=None):

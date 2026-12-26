@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from typing import Iterable, List
 from urllib.parse import urlsplit, urlunsplit
 
+from .i18n import tr
+
 HOST_RE = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 MAX_URL = 2000
@@ -39,17 +41,17 @@ NEVER_ALLOW = {
 
 
 class SiteError(Exception):
-    """Сообщение написано для пользователя."""
+    pass
 
 
 def normalize_host(host: str) -> str:
     host = host.strip().rstrip(".").lower()
     if not host:
-        raise SiteError("В адресе нет имени сайта")
+        raise SiteError(tr("В адресе нет имени сайта"))
     try:
         return host.encode("idna").decode("ascii")
     except UnicodeError:
-        raise SiteError("Имя сайта содержит недопустимые символы")
+        raise SiteError(tr("Имя сайта содержит недопустимые символы"))
 
 
 def is_ip(host: str) -> bool:
@@ -61,7 +63,6 @@ def is_ip(host: str) -> bool:
 
 
 def is_private_host(host: str) -> bool:
-    """Локальные и служебные адреса: домашний роутер, intranet, localhost, имена без точки."""
     h = host.strip("[]").lower().rstrip(".")
     if is_ip(h):
         return not ipaddress.ip_address(h).is_global
@@ -82,15 +83,16 @@ def is_tracker(host: str) -> bool:
 def validate_domain(text: str) -> str:
     d = normalize_host(text.strip().lstrip("*.").lstrip("."))
     if is_ip(d):
-        raise SiteError(f"«{text}»: IP-адреса разрешать нельзя")
+        raise SiteError(tr("«{text}»: IP-адреса разрешать нельзя", text=text))
     if not HOST_RE.match(d):
-        raise SiteError(f"«{text}» не похоже на домен (пример: example.com)")
+        raise SiteError(tr("«{text}» не похоже на домен (пример: example.com)", text=text))
     if d in PUBLIC_SUFFIXES:
-        raise SiteError(f"«{d}» — общий хостинг: разрешите конкретный поддомен, например user.{d}")
+        raise SiteError(tr("«{domain}» — общий хостинг: разрешите конкретный поддомен, например user.{domain}",
+                           domain=d))
     if is_private_host(d):
-        raise SiteError(f"«{d}» — локальный адрес, доступ к нему закрыт")
+        raise SiteError(tr("«{domain}» — локальный адрес, доступ к нему закрыт", domain=d))
     if is_tracker(d):
-        raise SiteError(f"«{d}» — рекламный или аналитический домен, он блокируется всегда")
+        raise SiteError(tr("«{domain}» — рекламный или аналитический домен, он блокируется всегда", domain=d))
     return d
 
 
@@ -98,17 +100,17 @@ def parse_allow(raw) -> List[str]:
     if isinstance(raw, str):
         raw = re.split(r"[,\s;]+", raw)
     if not isinstance(raw, (list, tuple)):
-        raise SiteError("Список доменов задан неверно")
+        raise SiteError(tr("Список доменов задан неверно"))
     out: List[str] = []
     for item in raw:
         if not isinstance(item, str):
-            raise SiteError("Домены должны быть строками")
+            raise SiteError(tr("Домены должны быть строками"))
         if item.strip():
             d = validate_domain(item)
             if d not in out:
                 out.append(d)
     if len(out) > MAX_ALLOW:
-        raise SiteError(f"Слишком много доменов (максимум {MAX_ALLOW})")
+        raise SiteError(tr("Слишком много доменов (максимум {max})", max=MAX_ALLOW))
     return out
 
 
@@ -122,11 +124,11 @@ class Parsed:
 def parse_url(text: str) -> Parsed:
     text = (text or "").strip()
     if not text:
-        raise SiteError("Введите адрес сайта")
+        raise SiteError(tr("Введите адрес сайта"))
     if len(text) > MAX_URL:
-        raise SiteError("Адрес слишком длинный")
+        raise SiteError(tr("Адрес слишком длинный"))
     if "\\" in text or any(ord(c) < 32 or c.isspace() for c in text):
-        raise SiteError("В адресе есть пробелы или недопустимые символы")
+        raise SiteError(tr("В адресе есть пробелы или недопустимые символы"))
     warnings: List[str] = []
     if "://" not in text:
         text = "https://" + text
@@ -134,28 +136,28 @@ def parse_url(text: str) -> Parsed:
         parts = urlsplit(text)
         port = parts.port
     except ValueError:
-        raise SiteError("Адрес не удалось разобрать")
+        raise SiteError(tr("Адрес не удалось разобрать"))
     scheme = parts.scheme.lower()
     if scheme == "http":
         scheme = "https"
-        warnings.append("Адрес был http:// — открывается только по защищённому https://")
+        warnings.append(tr("Адрес был http:// — открывается только по защищённому https://"))
     elif scheme != "https":
-        raise SiteError("Разрешены только адреса https:// (схемы file:, javascript:, data: и другие закрыты)")
+        raise SiteError(tr("Разрешены только адреса https:// (схемы file:, javascript:, data: и другие закрыты)"))
     if parts.username is not None or parts.password is not None or "@" in parts.netloc:
-        raise SiteError("Логин или пароль в адресе запрещены: так маскируют поддельные сайты")
+        raise SiteError(tr("Логин или пароль в адресе запрещены: так маскируют поддельные сайты"))
     if port not in (None, 443):
-        raise SiteError("Нестандартные порты закрыты: используйте обычный адрес без :порт")
+        raise SiteError(tr("Нестандартные порты закрыты: используйте обычный адрес без :порт"))
     original_host = parts.hostname or ""
     host = normalize_host(original_host)
     if is_ip(host):
-        raise SiteError("Сайты по IP-адресу не поддерживаются: используйте доменное имя")
+        raise SiteError(tr("Сайты по IP-адресу не поддерживаются: используйте доменное имя"))
     if not HOST_RE.match(host):
-        raise SiteError("Это не похоже на адрес сайта (пример: example.com)")
+        raise SiteError(tr("Это не похоже на адрес сайта (пример: example.com)"))
     if is_private_host(host):
-        raise SiteError("Локальные адреса закрыты: из этого окна нельзя обращаться к домашней сети и роутеру")
+        raise SiteError(tr("Локальные адреса закрыты: из этого окна нельзя обращаться к домашней сети и роутеру"))
     if any(ord(c) > 127 for c in original_host) or "xn--" in host:
-        warnings.append(f"Имя сайта записано необычными символами, фактический адрес: {host}. "
-                        "Проверьте, что это именно тот сайт, который вам нужен")
+        warnings.append(tr("Имя сайта записано необычными символами, фактический адрес: {host}. "
+                           "Проверьте, что это именно тот сайт, который вам нужен", host=host))
     url = urlunsplit(("https", host, parts.path or "/", parts.query, ""))
     return Parsed(url=url, host=host, warnings=warnings)
 
@@ -167,7 +169,6 @@ class Decision:
 
 
 def decide(scheme: str, host: str, allow: Iterable[str], resource: str = "other") -> Decision:
-    """Единственное место, где решается судьба запроса. Используется и для навигации, и для подресурсов."""
     scheme, host = scheme.lower(), host.lower().rstrip(".")
     if scheme in SAFE_NON_HOST_SCHEMES:
         return Decision(True)
@@ -229,7 +230,7 @@ def new_site_id() -> str:
 def _bool(obj: dict, key: str, default: bool) -> bool:
     v = obj.get(key, default)
     if not isinstance(v, bool):
-        raise SiteError(f"Параметр «{key}» должен быть true или false")
+        raise SiteError(tr("Параметр «{key}» должен быть true или false", key=key))
     return v
 
 
@@ -237,54 +238,54 @@ def _label(v, limit: int, what: str, required: bool = True) -> str:
     if v is None and not required:
         return ""
     if not isinstance(v, str):
-        raise SiteError(f"Поле «{what}» должно быть строкой")
+        raise SiteError(tr("Поле «{what}» должно быть строкой", what=what))
     v = " ".join(v.split())
     if required and not v:
-        raise SiteError(f"Поле «{what}» не заполнено")
+        raise SiteError(tr("Поле «{what}» не заполнено", what=what))
     if len(v) > limit:
-        raise SiteError(f"Поле «{what}» длиннее {limit} символов")
+        raise SiteError(tr("Поле «{what}» длиннее {limit} символов", what=what, limit=limit))
     return v
 
 
 def parse_site(obj, *, keep_id: bool = True) -> Site:
-    """Разбор описания сайта: из файла-расширения или из хранилища. Всё проверяется заново."""
     if not isinstance(obj, dict):
-        raise SiteError("Описание сайта должно быть объектом JSON")
+        raise SiteError(tr("Описание сайта должно быть объектом JSON"))
     sid = obj.get("id")
     if not keep_id or sid is None:
         sid = new_site_id()
     if not isinstance(sid, str) or not ID_RE.match(sid):
-        raise SiteError("id сайта: латиница в нижнем регистре, цифры, «-» и «_», до 40 символов")
+        raise SiteError(tr("id сайта: латиница в нижнем регистре, цифры, «-» и «_», до 40 символов"))
     perms = obj.get("permissions", obj)
     if not isinstance(perms, dict):
-        raise SiteError("Блок permissions задан неверно")
+        raise SiteError(tr("Блок permissions задан неверно"))
     parsed = parse_url(obj.get("url", ""))
     allow = parse_allow(obj.get("allow", []))
     added = obj.get("added", 0.0)
-    return Site(id=sid, name=_label(obj.get("name"), 40, "name"), url=parsed.url, allow=allow,
+    return Site(id=sid, name=tr(_label(obj.get("name"), 40, "name")), url=parsed.url, allow=allow,
                 js=_bool(perms, "js", True), persist=_bool(perms, "persist", False),
                 fullscreen=_bool(perms, "fullscreen", True),
-                description=_label(obj.get("description"), 160, "description", required=False),
+                description=tr(_label(obj.get("description"), 160, "description", required=False)),
                 source=_label(obj.get("source"), 40, "source", required=False),
                 added=float(added) if isinstance(added, (int, float)) and not isinstance(added, bool) else 0.0)
 
 
 def describe_permissions(site: Site) -> List[str]:
-    """Что получает сайт — для окна подтверждения при подключении."""
-    lines = [f"Открывается только: {site.host}"]
+    lines = [tr("Открывается только: {host}", host=site.host)]
     if site.allow:
-        lines.append("Дополнительно разрешены домены: " + ", ".join(site.allow))
-    lines.append("JavaScript: " + ("включён" if site.js else "выключен (многие сайты будут неполными)"))
-    lines.append("Вход в аккаунт: " + ("запоминается на диске (файлы сеанса не шифруются)" if site.persist
-                                       else "не запоминается: после закрытия всё забывается"))
-    lines.append("Полный экран: " + ("разрешён" if site.fullscreen else "запрещён"))
-    lines.append("Всегда запрещены: камера и микрофон, геолокация, уведомления, загрузка файлов, "
-                 "всплывающие окна, доступ к буферу обмена, переходы на другие сайты")
+        lines.append(tr("Дополнительно разрешены домены: {domains}", domains=", ".join(site.allow)))
+    js_state = tr("включён") if site.js else tr("выключен (многие сайты будут неполными)")
+    lines.append(tr("JavaScript: {state}", state=js_state))
+    login_state = tr("запоминается на диске (файлы сеанса не шифруются)") if site.persist \
+        else tr("не запоминается: после закрытия всё забывается")
+    lines.append(tr("Вход в аккаунт: {state}", state=login_state))
+    fs_state = tr("разрешён") if site.fullscreen else tr("запрещён")
+    lines.append(tr("Полный экран: {state}", state=fs_state))
+    lines.append(tr("Всегда запрещены: камера и микрофон, геолокация, уведомления, загрузка файлов, "
+                    "всплывающие окна, доступ к буферу обмена, переходы на другие сайты"))
     return lines
 
 
 def connect(manifest: Site) -> Site:
-    """Подключение сайта из каталога: свежая копия под новым id; права берутся ровно такие, какие показаны в подтверждении."""
     return Site(id=new_site_id(), name=manifest.name, url=manifest.url, allow=list(manifest.allow), js=manifest.js,
                 persist=manifest.persist, fullscreen=manifest.fullscreen, description=manifest.description,
                 source=manifest.id, added=time.time())

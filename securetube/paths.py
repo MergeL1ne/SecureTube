@@ -12,7 +12,6 @@ def is_frozen() -> bool:
 
 
 def app_dir() -> Path:
-    """Папка с программой (exe при сборке, иначе корень проекта:)."""
     if is_frozen():
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent.parent
@@ -24,7 +23,6 @@ def resource(*parts: str) -> Path:
 
 
 def hide_path(p: Path) -> None:
-    """Windows: скрытая + системная папка (Проводник её не показывает!)."""
     if os.name != "nt":
         return
     try:
@@ -53,11 +51,6 @@ def _default_root() -> Path:
 
 
 def migrate_legacy(root: Path) -> Path:
-    """Данные прежнего названия (XXXtube) переносятся в новую папку: библиотека, пароль и настройки сохраняются.
-
-    Папка просто переименовывается, ничего не копируется и не расшифровывается.
-    Если переименовать не удалось (занята другой программой), работаем со старой папкой.
-    """
     if root.exists():
         return root
     for name in LEGACY_NAMES:

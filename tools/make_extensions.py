@@ -136,7 +136,6 @@ def build(out: Path):
 
 
 def quality(out: Path):
-    """Проверка читаемости: возвращает список замечаний."""
     bad = []
     th, ac, errs = [], [], []
     for p in sorted((out / "themes").glob("*.json")):
