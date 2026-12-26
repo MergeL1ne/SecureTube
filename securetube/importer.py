@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from .store import make_item, new_id
-from .util import clean_title
+from .util import clean_title, norm_path
 
 CHUNK = 4 * 1024 * 1024
 MIN_FREE = 200 * 1024 * 1024
@@ -59,7 +59,7 @@ def import_one(src: Path, known: set, mode: str, media_dir: Path, delete_origina
         raise ImportFailed("Файл недоступен — возможно, он удалён или занят другой программой")
     if size <= 0:
         raise ImportFailed("Файл пустой")
-    key = os.path.normcase(str(src))
+    key = norm_path(src)
     if key in known:
         return None
     if mode == "link":

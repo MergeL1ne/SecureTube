@@ -17,19 +17,17 @@ class T(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    # ---------- vault
     def test_vault_roundtrip_and_tamper(self):
         v = Vault(os.urandom(32))
         blob = v.seal(b"secret", "lib")
         self.assertEqual(v.open(blob, "lib"), b"secret")
         self.assertNotIn(b"secret", blob)
-        with self.assertRaises(VaultError): v.open(blob, "cfg")          # другой label
+        with self.assertRaises(VaultError): v.open(blob, "cfg")
         bad = bytearray(blob); bad[-1] ^= 1
-        with self.assertRaises(VaultError): v.open(bytes(bad), "lib")   # правка
-        with self.assertRaises(VaultError): Vault(os.urandom(32)).open(blob, "lib")  # другой ключ
+        with self.assertRaises(VaultError): v.open(bytes(bad), "lib")
+        with self.assertRaises(VaultError): Vault(os.urandom(32)).open(blob, "lib")
         with self.assertRaises(VaultError): v.open(b"junk", "lib")
 
-    # ---------- keystore
     def test_keystore_persist_and_subkeys(self):
         self.root.mkdir()
         k1 = KeyStore(self.root / "k"); key = k1.load()
@@ -45,7 +43,6 @@ class T(unittest.TestCase):
         if os.name != "nt":
             with self.assertRaises(KeyUnavailable): KeyStore(self.root / "k").load()
 
-    # ---------- core / persistence
     def test_core_persistence_encrypted_on_disk(self):
         c = Core(self.root); c.load()
         it = make_item("/videos/Секретное видео.mp4", owned=False, title="Секретное видео", size=10)
@@ -62,7 +59,7 @@ class T(unittest.TestCase):
     def test_tamper_falls_back_to_backup(self):
         c = Core(self.root); c.load()
         a = make_item("/a.mp4", owned=False); c.library.add(a); c.library.save()
-        b = make_item("/b.mp4", owned=False); c.library.add(b); c.library.save()  # создаёт .bak с A
+        b = make_item("/b.mp4", owned=False); c.library.add(b); c.library.save()
         p = c.core_dir / "lib.xt"; data = bytearray(p.read_bytes()); data[20] ^= 0xFF; p.write_bytes(bytes(data))
         c2 = Core(self.root); st = c2.load()
         self.assertEqual(st["library"], "recovered")
@@ -73,7 +70,7 @@ class T(unittest.TestCase):
         for f in c.core_dir.glob("lib.xt*"): f.write_bytes(b"x" * 80)
         c2 = Core(self.root); self.assertEqual(c2.load()["library"], "corrupt")
         self.assertEqual(c2.library.items, {})
-        c2.library.save()                       # дальше работаем с чистого листа
+        c2.library.save()
         self.assertEqual(Core(self.root).load()["library"], "ok")
     def test_settings_validation(self):
         c = Core(self.root); c.load()
@@ -93,7 +90,7 @@ class T(unittest.TestCase):
         self.assertNotIn(b"JPEGDATA", (c.cache_dir / "abc.xt").read_bytes())
         self.assertEqual(c.thumbs.load("abc"), b"\xff\xd8JPEGDATA"); self.assertIsNone(c.thumbs.load("nope"))
         os.rename(c.cache_dir / "abc.xt", c.cache_dir / "zzz.xt")
-        self.assertIsNone(c.thumbs.load("zzz"))        # файл нельзя подсунуть под другим id
+        self.assertIsNone(c.thumbs.load("zzz"))
     def test_categories(self):
         c = Core(self.root); c.load(); L = c.library
         self.assertEqual(L.add_category("  Кино  "), "Кино"); self.assertIsNone(L.add_category("кино"))
@@ -106,14 +103,13 @@ class T(unittest.TestCase):
         got = c.library.adopt_orphans(m); self.assertEqual(len(got), 1)
         self.assertEqual(got[0]["id"], "a1b2c3"); self.assertEqual(c.library.adopt_orphans(m), [])
 
-    # ---------- auth
     def test_auth_flow(self):
         k = os.urandom(32); self.root.mkdir()
         a = authmod.Auth(self.root, k, first_run=True)
         self.assertEqual(a.ban_remaining(), 0)
         self.assertEqual(a.attempt("nope"), ("wrong", 2)); self.assertEqual(a.attempt("nope"), ("wrong", 1))
         res, left = a.attempt("nope"); self.assertEqual(res, "banned"); self.assertGreater(left, 86000)
-        self.assertEqual(authmod.Auth(self.root, k, False).attempt("anything")[0], "banned")   # перезапуск не снимает
+        self.assertEqual(authmod.Auth(self.root, k, False).attempt("anything")[0], "banned")
         self.assertGreater(authmod.Auth(self.root, k, False).ban_remaining(), 0)
     def test_auth_tamper_and_delete_cause_ban(self):
         k = os.urandom(32); self.root.mkdir(); a = authmod.Auth(self.root, k, True)
@@ -129,7 +125,6 @@ class T(unittest.TestCase):
         finally: time.time = real
     def test_auth_change_password(self):
         k = os.urandom(32); self.root.mkdir(); a = authmod.Auth(self.root, k, True)
-        # подменим стартовый хэш известным паролем
         s = a._load(); import secrets as sc; salt = sc.token_bytes(16)
         s["salt"], s["hash"] = salt.hex(), authmod._derive("oldpassword", salt).hex(); a._save(s)
         self.assertEqual(a.set_password("oldpassword", "short"), "short")
@@ -137,7 +132,6 @@ class T(unittest.TestCase):
         self.assertEqual(a.set_password("oldpassword", "newpassword1"), "ok")
         self.assertEqual(a.attempt("oldpassword")[0], "wrong"); self.assertEqual(a.attempt("newpassword1")[0], "ok")
 
-    # ---------- import
     def _vid(self, name, data=b"0" * 5000):
         p = Path(self.tmp.name) / "src" / name; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(data); return p
     def test_import_copy_link_dupes_and_delete(self):
@@ -147,7 +141,7 @@ class T(unittest.TestCase):
         c.library.add(it)
         self.assertTrue(Path(it["path"]).exists()); self.assertTrue(it["owned"]); self.assertEqual(it["title"], "Мой фильм 2024")
         self.assertEqual(Path(it["path"]).read_bytes(), src.read_bytes()); self.assertEqual(prog[-1], 1.0)
-        self.assertIsNone(importer.import_one(src, c.library.orig_set(), "copy", media, False, prog.append, lambda: False))  # дубль
+        self.assertIsNone(importer.import_one(src, c.library.orig_set(), "copy", media, False, prog.append, lambda: False))
         src2 = self._vid("b.mkv"); it2 = importer.import_one(src2, c.library.orig_set(), "link", media, False, lambda f: None, lambda: False)
         self.assertFalse(it2["owned"]); self.assertEqual(it2["path"], str(src2))
         src3 = self._vid("c.webm"); it3 = importer.import_one(src3, c.library.orig_set(), "copy", media, True, lambda f: None, lambda: False)
@@ -170,13 +164,12 @@ class T(unittest.TestCase):
             self.assertIn("места", str(cm.exception)); self.assertEqual(list(c.media_dir().iterdir()), [])
         finally: importer.MIN_FREE = old
 
-    # ---------- util
     def test_scan(self):
         a = self._vid("z10.mp4"); self._vid("z2.mkv"); self._vid("notes.txt"); self._vid(".hidden.mp4"); self._vid("sub/deep.MOV")
         got = [p.name for p in util.scan([a.parent, a])]
         self.assertEqual(sorted(got), ["deep.MOV", "z10.mp4", "z2.mkv"])
-        self.assertEqual(len(got), 3)                         # дубль z10.mp4 не задвоился
-        self.assertLess(got.index("z2.mkv"), got.index("z10.mp4"))   # натуральная сортировка
+        self.assertEqual(len(got), 3)
+        self.assertLess(got.index("z2.mkv"), got.index("z10.mp4"))
     def test_formatters(self):
         self.assertEqual(util.fmt_ms(65000), "1:05"); self.assertEqual(util.fmt_ms(3725000), "1:02:05"); self.assertEqual(util.fmt_ms(-5), "0:00")
         self.assertEqual(util.fmt_size(1536), "1.5 КБ"); self.assertEqual(util.fmt_size(10), "10 Б")
@@ -206,12 +199,12 @@ class Migration(unittest.TestCase):
         root = self.paths.data_root()
         self.assertEqual(root, self.new); self.assertFalse(self.old.exists())
         c2 = Core(root); st = c2.load()
-        self.assertEqual((st["settings"], st["library"]), ("ok", "ok"))              # тот же ключ открывает те же файлы
+        self.assertEqual((st["settings"], st["library"]), ("ok", "ok"))
         self.assertEqual(c2.library.items[it["id"]]["title"], "Моё видео"); self.assertEqual(c2.settings.get("volume"), 41)
         self.assertTrue((c2.media_dir() / "x.mp4").exists())
     def test_pre_rename_password_state_kept(self):
         c = Core(self.old); c.load()
-        for _ in range(3): c.auth.attempt("wrong-password")                    # бан, выставленный до обновления, не сбрасывается переименованием
+        for _ in range(3): c.auth.attempt("wrong-password")
         c2 = Core(self.paths.data_root()); self.assertGreater(c2.auth.ban_remaining(), 80000)
     def test_new_folder_wins_and_legacy_untouched(self):
         self.old.mkdir(); (self.old / "marker").write_text("old"); self.new.mkdir()
@@ -220,7 +213,7 @@ class Migration(unittest.TestCase):
         self.assertEqual(self.paths.data_root(), self.new); self.assertTrue(self.new.is_dir())
     def test_key_derivation_constants_unchanged(self):
         import securetube.keystore as ks
-        self.assertEqual(ks._ENTROPY, b"XXXtube/keywrap/v1")                    # менять нельзя: ключи прежних версий
+        self.assertEqual(ks._ENTROPY, b"XXXtube/keywrap/v1")
         k = ks.KeyStore(self.base / "k"); k.load(); import hmac, hashlib
         self.assertEqual(k.subkey("vault"), hmac.new(k.load(), b"xxxtube/vault", hashlib.sha256).digest())
 

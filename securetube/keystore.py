@@ -8,8 +8,7 @@ from pathlib import Path
 from .fsutil import atomic_write
 
 MAGIC = b"XK1"
-# ВНИМАНИЕ: _ENTROPY не является секретом, а лишь привязкой к приложению И название является посхалкой для тех кто лазит в код.
-_ENTROPY = b"XXXtube/keywrap/v1"      # не секрет: лишь привязка к приложению
+_ENTROPY = b"XXXtube/keywrap/v1"
 M_DPAPI, M_PLAIN = 1, 2
 
 
@@ -43,7 +42,7 @@ def _dpapi(data: bytes, protect: bool) -> bytes:
     ent, keep2 = to_blob(_ENTROPY)
     out = Blob()
     ok = fn(ctypes.byref(src), "SecureTube" if protect else None, ctypes.byref(ent),
-            None, None, 0x1, ctypes.byref(out))          # 0x1 = без диалогов
+            None, None, 0x1, ctypes.byref(out))
     if not ok:
         raise OSError(ctypes.get_last_error(), "DPAPI failed")
     try:
@@ -70,12 +69,12 @@ class KeyStore:
         return self._key
 
     def subkey(self, label: str) -> bytes:
-        return hmac.new(self.load(), b"xxxtube/" + label.encode(), hashlib.sha256).digest()   # см. примечание выше
+        return hmac.new(self.load(), b"xxxtube/" + label.encode(), hashlib.sha256).digest()
 
     def _write(self, key: bytes) -> None:
         if os.name == "nt":
             blob = MAGIC + bytes([M_DPAPI]) + _dpapi(key, True)
-        else:                                  # разработка/тесты вне Windows
+        else:
             blob = MAGIC + bytes([M_PLAIN]) + key
         atomic_write(self.path, blob, private=True)
 

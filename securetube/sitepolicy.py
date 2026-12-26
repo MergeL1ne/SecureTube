@@ -13,10 +13,12 @@ ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 MAX_URL = 2000
 MAX_ALLOW = 20
 MAX_SITES = 200
-SAFE_NON_HOST_SCHEMES = {"data", "blob", "about", "qrc", "chrome-error"}   # внутренние схемы без обращения в сеть
+SAFE_NON_HOST_SCHEMES = {"data", "blob", "about", "qrc", "chrome-error"}
 NETWORK_SCHEMES = {"https", "wss"}
 PRIVATE_SUFFIXES = (".local", ".localhost", ".internal", ".lan", ".home", ".corp", ".intranet",
-                    ".home.arpa", ".test", ".invalid", ".example", ".onion")
+                    ".home.arpa", ".test", ".invalid", ".example", ".onion",
+                    ".nip.io", ".xip.io", ".sslip.io", ".localtest.me", ".lvh.me")
+IP_PREFIX_RE = re.compile(r"^(?:\d{1,3}\.){3}\d{1,3}\.")
 
 PUBLIC_SUFFIXES = {
     "co.uk", "org.uk", "ac.uk", "gov.uk", "com.au", "net.au", "org.au", "co.jp", "co.in", "co.nz",
@@ -63,7 +65,7 @@ def is_private_host(host: str) -> bool:
     h = host.strip("[]").lower().rstrip(".")
     if is_ip(h):
         return not ipaddress.ip_address(h).is_global
-    if "." not in h or h == "localhost":
+    if "." not in h or h == "localhost" or IP_PREFIX_RE.match(h):
         return True
     return any(h == s[1:] or h.endswith(s) for s in PRIVATE_SUFFIXES)
 
@@ -161,7 +163,7 @@ def parse_url(text: str) -> Parsed:
 @dataclass(frozen=True)
 class Decision:
     ok: bool
-    reason: str = ""          # "", scheme, empty, ip, private, tracker, ping, not_allowed
+    reason: str = ""
 
 
 def decide(scheme: str, host: str, allow: Iterable[str], resource: str = "other") -> Decision:

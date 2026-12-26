@@ -24,7 +24,6 @@ class LibraryModel(QAbstractListModel):
         self._pix: "OrderedDict[str, Optional[QPixmap]]" = OrderedDict()
         self.missing: set = set()
 
-    # --- Qt
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self._ids)
 
@@ -44,7 +43,6 @@ class LibraryModel(QAbstractListModel):
             return it["title"]
         return None
 
-    # --- доступ без конвертации в QVariant
     def item_at(self, row: int) -> dict:
         return self.core.library.items[self._ids[row]]
 
@@ -54,7 +52,6 @@ class LibraryModel(QAbstractListModel):
     def row_of(self, item_id: str) -> int:
         return self._row.get(item_id, -1)
 
-    # --- изменения
     def add_item(self, item: dict) -> None:
         n = len(self._ids)
         self.beginInsertRows(QModelIndex(), n, n)
@@ -93,7 +90,6 @@ class LibraryModel(QAbstractListModel):
             if self._ids:
                 self.dataChanged.emit(self.index(0), self.index(len(self._ids) - 1))
 
-    # --- превью
     def pixmap(self, item_id: str) -> Optional[QPixmap]:
         if item_id in self._pix:
             self._pix.move_to_end(item_id)
@@ -168,7 +164,6 @@ class FilterProxy(QSortFilterProxyModel):
         less = ka < kb
         return (not less) if self.mode.endswith("_desc") else less
 
-    # --- удобства
     def ids(self) -> List[str]:
         out = []
         for r in range(self.rowCount()):

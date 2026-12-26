@@ -43,7 +43,6 @@ def build_script(desktop: bool = True, start_menu: bool = True) -> str:
         "  Write-Output $lnk",
         "}",
     ]
-    # ярлыки прежнего названия убираем, чтобы не было дублей
     lines += ["function Legacy($dir) {",
               "  if (-not $dir) { return }",
               "  Remove-Item -LiteralPath (Join-Path $dir 'XXXtube.lnk') -ErrorAction SilentlyContinue",
@@ -70,4 +69,9 @@ def create_shortcuts(desktop: bool = True, start_menu: bool = True) -> Tuple[boo
         return False, f"Не удалось запустить PowerShell: {e}"
     if r.returncode != 0:
         return False, "Не удалось создать ярлык. Проверьте права на запись в рабочий стол."
-    return True, "Ярлык SecureTube создан на рабочем столе"
+    places = []
+    if desktop:
+        places.append("на рабочем столе")
+    if start_menu:
+        places.append("в меню «Пуск»")
+    return True, "Ярлык SecureTube создан " + " и ".join(places)

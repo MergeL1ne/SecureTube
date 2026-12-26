@@ -32,11 +32,11 @@ class Store(unittest.TestCase):
         evil = [{"id": "ok1", "name": "Ok", "url": "https://example.com/"}, {"id": "bad1", "name": "Bad", "url": "http://localhost/admin"},
                 {"id": "bad2", "name": "Bad2", "url": "https://example.com", "allow": ["doubleclick.net"]}, {"id": "bad3", "name": "B3", "url": "javascript:1"}, 5]
         c.sites.file.write(json.dumps({"sites": evil}).encode()); c2 = Core(self.root / "d"); c2.load()
-        self.assertEqual(list(c2.sites.sites), ["ok1"])        # даже если файл подделан ключом, небезопасное не пройдёт
+        self.assertEqual(list(c2.sites.sites), ["ok1"])
     def test_add_allow_rules(self):
         c = Core(self.root / "d"); c.load(); s = sp.new_site("S", "https://www.example.com"); c.sites.add(s)
         c.sites.add_allow(s.id, "static.example.net"); self.assertIn("static.example.net", s.allow)
-        c.sites.add_allow(s.id, "example.com"); self.assertNotIn("example.com", s.allow)            # уже покрыт (www. отбрасывается)
+        c.sites.add_allow(s.id, "example.com"); self.assertNotIn("example.com", s.allow)
         for bad in ("doubleclick.net", "localhost", "github.io", "127.0.0.1", "com"):
             with self.assertRaises(sp.SiteError, msg=bad): c.sites.add_allow(s.id, bad)
     def test_limits(self):
@@ -57,7 +57,7 @@ class Catalog(unittest.TestCase):
     def test_bundled_catalog(self):
         self.assertGreaterEqual(len(self.m.sites), 6); self.assertEqual(self.m.errors, [])
         for s in self.m.sites.values():
-            self.assertTrue(s.url.startswith("https://")); self.assertFalse(s.persist, s.id)                  # каталог никогда не включает сохранение входа сам
+            self.assertTrue(s.url.startswith("https://")); self.assertFalse(s.persist, s.id)
             self.assertTrue(sp.decide("https", s.host, s.effective_allow()).ok, s.id); self.assertTrue(s.description, s.id)
     def test_catalog_has_no_trackers_or_wide_allows(self):
         for s in self.m.sites.values():
@@ -67,7 +67,7 @@ class Catalog(unittest.TestCase):
         self.assertEqual(self.m.install_file(p), ["сайт «Демо»"]); self.assertEqual(len(self.m.sites), n + 1)
         self.assertTrue((self.root / "user/sites/demo.json").exists())
         self.assertTrue(self.m.remove("site", "demo")); self.assertNotIn("demo", self.m.sites)
-        self.assertFalse(self.m.remove("site", "wikipedia-ru"))                                               # встроенные не удаляются
+        self.assertFalse(self.m.remove("site", "wikipedia-ru"))
     def test_bad_manifest_rejected_and_nothing_written(self):
         for bad in ({**MANIFEST, "url": "http://192.168.0.1"}, {**MANIFEST, "allow": ["doubleclick.net"]}, {**MANIFEST, "url": "file:///etc/passwd"}):
             p = self.root / "bad.json"; p.write_text(json.dumps(bad), encoding="utf-8")

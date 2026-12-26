@@ -66,7 +66,6 @@ class Thumbnailer(QObject):
         self._guard.start()
         self._player.setSource(QUrl.fromLocalFile(self._job[1]))
 
-    # --- события плеера
     def _on_status(self, status) -> None:
         if not self._job:
             return
@@ -106,7 +105,6 @@ class Thumbnailer(QObject):
         if self._image is not None:
             self._finish()
 
-    # --- завершение
     @staticmethod
     def _encode(img: QImage) -> Optional[bytes]:
         s = img.convertToFormat(QImage.Format.Format_RGB32).scaled(
@@ -133,4 +131,4 @@ class Thumbnailer(QObject):
         self._player.stop()
         self._player.setSource(QUrl())
         self.done.emit(item_id, jpeg, dur)
-        QTimer.singleShot(120, self._next)
+        QTimer.singleShot(120, self, self._next)

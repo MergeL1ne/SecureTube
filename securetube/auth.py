@@ -30,7 +30,6 @@ class Auth:
         if first_run and not self.state_file.exists():
             self._save(self._fresh(ban=False))
 
-    # ---- хранилище ----
     def _sign(self, body: dict) -> str:
         data = json.dumps(body, sort_keys=True).encode()
         return hmac.new(self._key, data, hashlib.sha256).hexdigest()
@@ -48,21 +47,29 @@ class Auth:
 
     def _load(self) -> dict:
         try:
-            raw = json.loads(self.state_file.read_text(encoding="utf-8"))
+            text = self.state_file.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            s = self._fresh(ban=True)
+            self._save(s)
+            return s
+        try:
+            raw = json.loads(text)
             sig = raw.pop("sig")
-            if not hmac.compare_digest(sig, self._sign(raw)):
+            if not isinstance(sig, str) or not hmac.compare_digest(sig, self._sign(raw)):
                 raise ValueError("bad signature")
             return raw
-        except Exception:
-            s = self._fresh(ban=True)            
-            self._save(s)
+        except (ValueError, TypeError, AttributeError, KeyError):
+            s = self._fresh(ban=True)
+            try:
+                self._save(s)
+            except OSError:
+                pass
             return s
 
     @staticmethod
     def _now(s: dict) -> float:
         return max(time.time(), s.get("last_seen", 0))   
 
-    # ---- API ----
     def ban_remaining(self) -> int:
         s = self._load()
         return max(0, int(s["ban_until"] - self._now(s)))

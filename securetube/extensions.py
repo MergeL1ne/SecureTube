@@ -303,7 +303,6 @@ class ExtensionManager:
                     self.sites[s.id] = s
                     self.site_origin[s.id] = (source, p)
 
-    # --- выбор
     def theme(self, tid: str) -> Theme:
         return self.themes.get(LEGACY_THEME_IDS.get(tid, tid), BUILTIN)
 
@@ -324,24 +323,29 @@ class ExtensionManager:
         themes, accents, sites, errors = parse_document_ex(raw, "user")
         if not themes and not accents and not sites:
             raise ExtError(errors[0] if errors else "В файле нет тем, акцентов или сайтов")
-        done = []
-        for sub in ("themes", "accents", "sites"):
-            (self.user_dir / sub).mkdir(parents=True, exist_ok=True)
         for t in themes:
             if t.id == BUILTIN_ID or t.id in LEGACY_THEME_IDS:
                 raise ExtError(f"id «{t.id}» зарезервирован, выберите другой")
-            atomic_write(self.user_dir / "themes" / f"{t.id}.json",
-                         json.dumps(theme_to_json(t), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
-            done.append(f"тема «{t.name}»")
-        for a in accents:
-            atomic_write(self.user_dir / "accents" / f"{a.id}.json",
-                         json.dumps(accent_to_json(a), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
-            done.append(f"акцент «{a.name}»")
-        for s in sites:
-            atomic_write(self.user_dir / "sites" / f"{s.id}.json",
-                         json.dumps(site_to_json(s), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
-            done.append(f"сайт «{s.name}»")
-        self.scan()
+        done = []
+        try:
+            for sub in ("themes", "accents", "sites"):
+                (self.user_dir / sub).mkdir(parents=True, exist_ok=True)
+            for t in themes:
+                atomic_write(self.user_dir / "themes" / f"{t.id}.json",
+                             json.dumps(theme_to_json(t), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
+                done.append(f"тема «{t.name}»")
+            for a in accents:
+                atomic_write(self.user_dir / "accents" / f"{a.id}.json",
+                             json.dumps(accent_to_json(a), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
+                done.append(f"акцент «{a.name}»")
+            for s in sites:
+                atomic_write(self.user_dir / "sites" / f"{s.id}.json",
+                             json.dumps(site_to_json(s), ensure_ascii=False, indent=1).encode("utf-8"), private=False)
+                done.append(f"сайт «{s.name}»")
+            self.scan()
+        except OSError as e:
+            self.scan()
+            raise ExtError(f"Не удалось установить расширение: {e.strerror or e}")
         return done
 
     def remove(self, kind: str, item_id: str) -> bool:

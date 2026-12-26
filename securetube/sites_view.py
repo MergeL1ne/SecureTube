@@ -70,7 +70,6 @@ class SiteCard(QAbstractButton):
         p.setPen(QPen(QColor(C["line2"] if self.underMouse() else C["line"]), 1))
         p.setBrush(QColor(C["panel"]))
         p.drawRoundedRect(r, R["frame"], R["frame"])
-        # аватар: цвет зависит от названия, буква — первая
         hue = zlib.crc32(self.site.name.encode()) % 360
         av = QRectF(r.left() + 16, r.top() + 16, 48, 48)
         p.setPen(Qt.PenStyle.NoPen)
@@ -79,7 +78,6 @@ class SiteCard(QAbstractButton):
         p.setPen(QColor("#FFFFFF"))
         p.setFont(font(22, QFont.Weight.Bold))
         p.drawText(av, flags(AL.AlignCenter), (self.site.name[:1] or "?").upper())
-        # название и адрес
         x = av.right() + 14
         w = r.right() - x - 14
         p.setPen(QColor(C["text"]))

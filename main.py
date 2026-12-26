@@ -13,7 +13,7 @@ def _make_shortcut_cli() -> int:
 
 
 def main(argv: list) -> int:
-    if "--make-shortcut" in argv:               # вызывается установщиком, без окна
+    if "--make-shortcut" in argv:
         return _make_shortcut_cli()
 
     import os
@@ -31,18 +31,17 @@ def main(argv: list) -> int:
     from securetube.vault import VaultError
 
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
-    # Chromium для раздела «Сайты»: утечки локального IP через WebRTC и фоновые обращения в сеть выключены.
     os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS",
                           "--force-webrtc-ip-handling-policy=disable_non_proxied_udp --disable-background-networking")
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
-    try:                                         # импортируется до QApplication (требование Qt); если компонента нет, раздел «Сайты» подскажет
-        from PySide6 import QtWebEngineWidgets  # noqa: F401
+    try:
+        from PySide6 import QtWebEngineWidgets
     except Exception:
         pass
     winutil.set_app_id(APP_ID)
     app = QApplication(argv)
     app.setApplicationName(APP_NAME)
-    app.setQuitOnLastWindowClosed(False)         # окно прячется на время ввода пароля
+    app.setQuitOnLastWindowClosed(False)
     app.setStyle("Fusion")
     pick_family()
     app.setFont(font(14))
@@ -50,7 +49,7 @@ def main(argv: list) -> int:
     app.setWindowIcon(app_icon())
 
     def on_error(exc_type, exc, tb):
-        if sys.stderr:                           # в оконной сборке stderr отсутствует
+        if sys.stderr:
             traceback.print_exception(exc_type, exc, tb)
         try:
             box = DarkMessageBox()
@@ -63,7 +62,6 @@ def main(argv: list) -> int:
             pass
     sys.excepthook = on_error
 
-    # --- один экземпляр: повторный запуск просто поднимает окно
     name = f"securetube-{getpass.getuser()}"
     sock = QLocalSocket()
     sock.connectToServer(name)
@@ -75,9 +73,15 @@ def main(argv: list) -> int:
     QLocalServer.removeServer(name)
     server = QLocalServer()
     server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
-    server.listen(name)
+    if not server.listen(name):
+        sock = QLocalSocket()
+        sock.connectToServer(name)
+        if sock.waitForConnected(300):
+            sock.write(b"show")
+            sock.flush()
+            sock.waitForBytesWritten(300)
+        return 0
 
-    # --- данные и ключ
     try:
         core = Core()
     except KeyUnavailable as e:
@@ -98,8 +102,12 @@ def main(argv: list) -> int:
     core.ext.scan()
     theme.apply(core.ext.theme(str(core.settings.get("theme"))), core.ext.accent(str(core.settings.get("accent"))))
 
-    if LoginDialog(core.auth).exec() != LoginDialog.DialogCode.Accepted:
-        return 0
+    try:
+        if LoginDialog(core.auth).exec() != LoginDialog.DialogCode.Accepted:
+            return 0
+    except OSError as e:
+        notify(None, "Нет доступа к данным", f"Не удалось прочитать состояние входа: {e.strerror or e}")
+        return 1
 
     from securetube.main_window import MainWindow
     win = MainWindow(core)

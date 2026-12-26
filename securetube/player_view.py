@@ -257,7 +257,6 @@ class PlayerPage(QWidget):
         root.addLayout(self.left, 1)
         root.addWidget(self.panel)
 
-        # сигналы
         self.b_back.clicked.connect(self.back)
         self.video.clicked.connect(self.toggle_play)
         self.video.doubleClicked.connect(self.fullscreenToggle)

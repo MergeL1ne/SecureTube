@@ -116,7 +116,6 @@ class MainWindow(QMainWindow):
         self._refresh_ext_page()
         self._refresh_sites_page()
 
-    # ================================================================ UI
     def _build_ui(self):
         central = QWidget()
         root = QVBoxLayout(central)
@@ -295,7 +294,6 @@ class MainWindow(QMainWindow):
         br.fullscreenChanged.connect(self._web_fs)
         theme.on_change(self.retheme)
 
-    # ================================================================ служебное
     def say(self, text: str, kind: str = "info"):
         self.toast.capture_hidden = bool(self.s.get("hide_from_capture"))
         self.toast.lift = 190 if self._fullscreen else 96
@@ -323,7 +321,6 @@ class MainWindow(QMainWindow):
         except OSError as e:
             self.say(f"Не удалось сохранить настройки: {e.strerror or e}", "error")
 
-    # ================================================================ вид
     def refresh_sidebar(self):
         items = self.core.library.items.values()
         cnt = Counter(i["cat"] for i in items if i["cat"])
@@ -878,13 +875,14 @@ class MainWindow(QMainWindow):
         for f in files:
             try:
                 done += self.core.ext.install_file(Path(f))
-            except ExtError as e:
+            except (ExtError, OSError) as e:
                 errors.append(f"{Path(f).name}: {e}")
         new = [i for i in self.core.ext.themes if i not in before]
-        if len(new) == 1:                       
+        if len(new) == 1:
             self._apply_theme(new[0], str(self.s.get("accent")))
         else:
             self._refresh_ext_page()
+        self._refresh_sites_page()
         if errors:
             self.say(errors[0] + (f" (и ещё {len(errors) - 1})" if len(errors) > 1 else ""), "error")
         elif done:
@@ -903,6 +901,7 @@ class MainWindow(QMainWindow):
         self.core.ext.scan()
         t = self.core.ext.theme(str(self.s.get("theme")))
         self._apply_theme(t.id, str(self.s.get("accent")))
+        self._refresh_sites_page()
         if user:
             n = len(self.core.ext.errors)
             self.say(f"Список обновлён. Тем: {len(self.core.ext.themes)}" + (f", с ошибками файлов: {n}" if n else ""),
@@ -920,6 +919,7 @@ class MainWindow(QMainWindow):
             return
         self._apply_theme(self.core.ext.theme(str(self.s.get("theme"))).id if not was_active else "securetube",
                           str(self.s.get("accent")))
+        self._refresh_sites_page()
 
     def _refresh_sites_page(self):
         book = self.core.sites
@@ -1046,9 +1046,9 @@ class MainWindow(QMainWindow):
             self.say("Файл библиотеки повреждён, начата новая. Потерянные видео можно вернуть: "
                      "Настройки → Проверка библиотеки.", "error")
             self.rescan()
-        elif st.get("sites") == "corrupt":
+        if st.get("sites") == "corrupt":
             self.say("Список сайтов был повреждён и очищен", "error")
-        elif cfg == "corrupt":
+        if cfg == "corrupt":
             self.say("Настройки были повреждены и сброшены к стандартным", "error")
         self.sidebar.set_compact(bool(self.s.get("sidebar_compact")), animate=False)
         self.settings_page.sync()

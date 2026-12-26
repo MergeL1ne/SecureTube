@@ -3,7 +3,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from securetube import extensions as ex
 
-# id, название, bg, text, accent, accent2, радиус (None = стандартный)
 DARK = [
     ("midnight", "Полночь", "#0B0F1A", "#E6EAF5", "#5B8CFF", "#A78BFA", None),
     ("graphite", "Графит", "#121212", "#ECECEC", "#FF8A3D", "#FFC857", None),

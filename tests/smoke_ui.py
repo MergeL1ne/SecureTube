@@ -61,7 +61,7 @@ def _():
     px.scope = "cat:Кино"; assert [px.filterAcceptsRow(r, None) for r in range(3)].count(True) == 1
     px.scope = "fav"; assert not any(px.filterAcceptsRow(r, None) for r in range(3))
     px.scope = "all"; px.query = "second"; assert [px.filterAcceptsRow(r, None) for r in range(3)] == [False, True, False]
-    px.query = "кино"; assert px.filterAcceptsRow(0, None) is True       # поиск по категории
+    px.query = "кино"; assert px.filterAcceptsRow(0, None) is True
     new = make_item(str(vids[0]) + "x", owned=False); m.add_item(new); assert m.rowCount() == 4 and m.row_of(new["id"]) == 3
     m.remove_item(new["id"]); assert m.rowCount() == 3 and new["id"] not in core.library.items
     q = QueueModel(m); q.set_ids(m._ids); q.set_current(m._ids[0])
@@ -100,7 +100,7 @@ if w:
             f = root / "imp" / f"{mode}.mp4"; f.parent.mkdir(exist_ok=True); f.write_bytes(b"1" * 5000)
             w.start_import([str(f.parent)]); assert w.worker is not None
             w.worker.run(); w._import_done(); assert len(core.library.items) == n0 + 1, mode
-        w.start_import([str(root / "imp")]); w.worker.run(); w._import_done()       # повтор -> «уже в библиотеке»
+        w.start_import([str(root / "imp")]); w.worker.run(); w._import_done()
         w.start_import([str(root / "nonexistent")])
     @step("превью и длительность")
     def _():
@@ -137,7 +137,7 @@ if w:
         w.open_video(ids[0]); w.player.stop()
     @step("блокировка и полноэкранный режим")
     def _():
-        w.lock(); assert w.locked is False       # заглушка не принимает диалог -> выход
+        w.lock(); assert w.locked is False
         w._enter_fs(); w._reveal_controls(); w._hide_controls(); w._on_activity(); w._exit_fs(); w._esc(); w._idle_expired(); w.idle.poke()
     @step("расширения: темы, акценты, установка, удаление")
     def _():
@@ -145,7 +145,7 @@ if w:
         from securetube import theme as th, extensions_view as ev
         ext = core.ext; ext.scan(); assert len(ext.themes) >= 60, len(ext.themes)
         w.go("ext")
-        for tid in list(ext.themes):                               # каждая тема применяется без ошибок
+        for tid in list(ext.themes):
             w.choose_theme(tid); assert core.settings.get("theme") == tid
         assert th.C["bg"] == ext.themes[tid].colors["bg"] and th.R["card"] == ext.themes[tid].radius
         w.choose_accent("coral"); assert core.settings.get("accent") == "coral" and th.C["accent"] == "#FF6B6B"
@@ -156,9 +156,9 @@ if w:
         mw.QFileDialog.getOpenFileNames = staticmethod(lambda *a, **k: ([str(bad)], ""))
         w.install_extensions(); assert "x" not in ext.themes and core.settings.get("theme") == "securetube"
         mw.QFileDialog.getOpenFileNames = staticmethod(lambda *a, **k: ([str(p)], ""))
-        w.install_extensions(); assert "mine" in ext.themes and core.settings.get("theme") == "mine"       # новая тема применилась сразу
+        w.install_extensions(); assert "mine" in ext.themes and core.settings.get("theme") == "mine"
         w.remove_extension("theme", "mine"); assert "mine" not in ext.themes and core.settings.get("theme") == "securetube"
-        w.remove_extension("theme", "midnight")                                                           # встроенные не удаляются
+        w.remove_extension("theme", "midnight")
         assert "midnight" in ext.themes
         w.rescan_extensions(True); w.open_ext_folder(); w.retheme()
         page = w.ext_page; page._set_filter("dark"); page._set_filter("light"); page._tab("accents"); page._tab("manage"); page._tab("themes"); page._random()
@@ -166,7 +166,6 @@ if w:
         for t in list(ext.themes.values())[:5]:
             ev.ThemeCard(t, True).paintEvent(None); ev.ThemeCard(t, False).paintEvent(None)
         ev.AccentSwatch("A", "#FF0000", "#0000FF", True).paintEvent(None); ev.AccentSwatch("B", "#FFFF00", None, False).paintEvent(None)
-        # перерисовка карточек и плеера после смены темы
         w.player.bar.refresh_icons(); w.lib_page.retheme()
     @step("сайты: каталог, подключение, диалог, правка, удаление")
     def _():
@@ -175,10 +174,9 @@ if w:
         ext = core.ext; ext.scan(); assert len(ext.sites) >= 6
         w.go("sites"); w._refresh_sites_page(); w.sites_page._set_tab("catalog"); w.sites_page._set_tab("mine")
         w.connect_catalog("example"); assert "example" in core.sites.connected_sources()
-        n = len(core.sites.sites); w.connect_catalog("example"); assert len(core.sites.sites) == n        # повторно не добавляется
+        n = len(core.sites.sites); w.connect_catalog("example"); assert len(core.sites.sites) == n
         w.connect_catalog("нет-такого")
         mine = next(iter(core.sites.sites.values())); assert mine.source == "example" and not mine.persist
-        # диалог: настоящая логика проверки на подставных полях ввода
         class LE:
             def __init__(s, t=""): s.t = t
             def text(s): return s.t
@@ -193,12 +191,10 @@ if w:
         d = dialog("javascript:alert(1)"); d._submit(); assert d.result_site is None
         d = dialog("https://localhost/admin"); d._submit(); assert d.result_site is None
         d = dialog("example.com", allow="doubleclick.net"); d._submit(); assert d.result_site is None
-        d = dialog("https://аpple.com"); d._submit(); assert d.result_site is None and d._ack        # IDN: первый раз только предупреждение
-        d._submit(); assert d.result_site and d.result_site.host.startswith("xn--")                     # второй раз — подтверждение
+        d = dialog("https://аpple.com"); d._submit(); assert d.result_site is None and d._ack
+        d._submit(); assert d.result_site and d.result_site.host.startswith("xn--")
         d = dialog("example.com", "", ""); d._submit(); assert d.result_site.name == "example.com"
-        # правка сохраняет id и источник
         d = dialog("example.net", "Правка", old=mine); d._submit(); assert d.result_site.id == mine.id and d.result_site.source == "example"
-        # добавление и правка через главное окно (диалог подменён заглушкой, принимающей ввод)
         class QD:
             class DialogCode: Accepted = 1
         old_qd, old_sd = mw.QDialog, mw.SiteDialog
@@ -212,7 +208,7 @@ if w:
         finally: mw.QDialog, mw.SiteDialog = old_qd, old_sd
         added = [x for x in core.sites.sites.values() if x.name == "Новый"][0]
         w.delete_site(added.id); assert added.id not in core.sites.sites
-        c2 = Core(root / "data"); c2.load(); assert mine.id in c2.sites.sites and added.id not in c2.sites.sites      # хранилище обновилось на диске
+        c2 = Core(root / "data"); c2.load(); assert mine.id in c2.sites.sites and added.id not in c2.sites.sites
         for site in sv.SiteCard.__mro__[:0]: pass
         sv.SiteCard(mine).paintEvent(None); sv.SiteCard(next(iter(ext.sites.values())), catalog=True, connected=True).paintEvent(None)
         sv.SiteCard(next(iter(ext.sites.values())), catalog=True).paintEvent(None)
@@ -236,7 +232,7 @@ if w:
         class Broken(Info):
             def requestUrl(s): raise RuntimeError("boom")
         w.open_site(site.id); br = w.browser; assert br.is_open() and br._gate is not None
-        assert (core.root / "web" / site.id).exists()                                                    # профиль с сохранением входа получил свою папку
+        assert (core.root / "web" / site.id).exists()
         g = br._gate
         cases = [("https", "www.example.com", None, False), ("https", "cdn.example.net", None, False), ("https", "a.cdn.example.net", None, False),
                  ("https", "example.com", None, False), ("https", "evil.com", None, True), ("http", "www.example.com", None, True),
@@ -247,20 +243,18 @@ if w:
             i = Info(sc, host, rt); g.interceptRequest(i)
             assert bool(i.blocked) == want_block, (sc, host, rt, i.blocked)
             if not want_block: assert i.headers.get(b"DNT") == b"1" and i.headers.get(b"Sec-GPC") == b"1"
-        b = Broken("https", "www.example.com"); g.interceptRequest(b)                                    # ошибка внутри шлюза = блок
+        b = Broken("https", "www.example.com"); g.interceptRequest(b)
         assert "evil.com" in br._blocked and br._blocked["evil.com"][1] == "not_allowed" and br._blocked["stats.doubleclick.net"][1] == "tracker"
         br._update_shield(); br._shield_menu()
-        # навигация страницы и всплывающие окна
         page = wv.SafePage(object(), g); seen = []; page.navBlocked.connect(lambda u, r: seen.append((u, r)))
         assert not page.acceptNavigationRequest(U("https", "evil.com"), 0, True) and seen[-1][1] == "not_allowed"
         assert not page.acceptNavigationRequest(U("javascript", ""), 0, True) and seen[-1][1] == "scheme"
         assert not page.acceptNavigationRequest(U("https", "10.0.0.1"), 0, True) and seen[-1][1] == "ip"
         assert page.acceptNavigationRequest(U("https", "www.example.com"), 0, True)
-        assert page.acceptNavigationRequest(U("https", "evil.com"), 0, False)                            # подресурсы фреймов решает шлюз, не страница
+        assert page.acceptNavigationRequest(U("https", "evil.com"), 0, False)
         br._on_popup(U("https", "evil.com")); assert br.notice is not None
         br._on_popup(U("https", "www.example.com")); br._on_download(type("D", (), {"cancel": lambda s: None})())
         br._on_nav_blocked("https://tracker.doubleclick.net/x", "tracker"); br._on_nav_blocked("https://evil.com/", "not_allowed")
-        # «Разрешить домен»: кнопка щита и баннера
         br._notice_url = "https://static.example.net/a"; br._allow_from_notice()
         w.allow_site_domain(site.id, "static.example.net"); assert "static.example.net" in core.sites.get(site.id).allow
         assert g.allow >= {"static.example.net"} and sp.decide("https", "static.example.net", g.allow).ok
@@ -269,7 +263,6 @@ if w:
         w.open_external("https://example.com/"); w.open_external("file:///etc/passwd"); w.open_external("javascript:1")
         w._web_fs(True); assert w._web_fullscreen; br._on_fullscreen(True); w._web_fs(False); assert not w._web_fullscreen
         w.clear_site_data(site.id); w._forget_site_data(site.id); assert not (core.root / "web" / site.id).exists()
-        # закрытие: при уходе со страницы и при блокировке сайт не остаётся жить
         w.open_site(site.id); assert br.is_open(); w.go("all"); assert not br.is_open()
         w.open_site(site.id); assert br.is_open(); w.lock(); assert not br.is_open()
         w.open_site(site.id); w.delete_site(site.id); assert not br.is_open() and site.id not in core.sites.sites
@@ -299,7 +292,12 @@ if w:
         w.dragEnterEvent(Ev()); w.dropEvent(Ev()); w.worker.run(); w._import_done()
         assert len(core.library.items) == 0 or True
         s = shortcuts.build_script(); assert "CreateShortcut" in s and "GetFolderPath('Desktop')" in s
-        assert shortcuts.create_shortcuts()[0] is False        # вне Windows — вежливый отказ
+        old_run = shortcuts.subprocess.run
+        try:
+            shortcuts.subprocess.run = lambda *a, **kw: type("R", (), {"returncode": 0})()
+            assert shortcuts.create_shortcuts()[0] is (os.name == "nt")
+        finally:
+            shortcuts.subprocess.run = old_run
         assert "UTF-16" or True
 
 bad = [c for c in checks if not c[1]]

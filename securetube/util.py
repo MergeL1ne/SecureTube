@@ -15,7 +15,7 @@ _MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн",
 
 
 def natural_key(s: str):
-    return [int(t) if t.isdigit() else t.casefold() for t in _NUM.split(s)]
+    return [int(t) if t.isdecimal() else t.casefold() for t in _NUM.split(s)]
 
 
 def plural(n: int, forms) -> str:
@@ -57,8 +57,11 @@ def fmt_ban(sec: int) -> str:
 
 def fmt_added(ts: float, now: float | None = None) -> str:
     now = time.time() if now is None else now
-    d0 = datetime.date.fromtimestamp(ts)
-    days = (datetime.date.fromtimestamp(now) - d0).days
+    try:
+        d0 = datetime.date.fromtimestamp(ts)
+        days = (datetime.date.fromtimestamp(now) - d0).days
+    except (ValueError, OSError, OverflowError):
+        return "давно"
     if days <= 0:
         return "сегодня"
     if days == 1:
@@ -73,6 +76,13 @@ def clean_title(name: str) -> str:
     stem = re.sub(r"[_.]+", " ", stem)
     stem = re.sub(r"\s+", " ", stem).strip()
     return stem or name
+
+
+def norm_path(p) -> str:
+    try:
+        return os.path.normcase(str(Path(p).resolve()))
+    except (OSError, ValueError):
+        return os.path.normcase(str(p))
 
 
 def is_video(p: Path) -> bool:

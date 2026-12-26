@@ -33,7 +33,7 @@ class Urls(unittest.TestCase):
         for raw in ("", "   ", None, "https://", "https:///path", "https://.com", "https://-bad.com", "a" * 2100, "https://exa_mple.com"):
             with self.assertRaises(sp.SiteError, msg=str(raw)[:30]): sp.parse_url(raw)
     def test_idn_homograph_flagged_and_shown_as_punycode(self):
-        p = sp.parse_url("https://аpple.com")            # первая «а» кириллическая
+        p = sp.parse_url("https://аpple.com")
         self.assertTrue(p.host.startswith("xn--")); self.assertTrue(any("xn--" in w or "необычными" in w for w in p.warnings))
         self.assertEqual(sp.parse_url("https://пример.рф").host, "xn--e1afmkfd.xn--p1ai")
         self.assertEqual(sp.parse_url("https://example.com").warnings, [])
@@ -106,7 +106,7 @@ class Sites(unittest.TestCase):
         self.assertNotEqual(a.id, b.id); self.assertNotEqual(a.id, "wiki")
     def test_unknown_fields_ignored_and_defaults_are_safe(self):
         s = sp.parse_site({"id": "x1", "name": "X", "url": "example.com", "evil": "<script>"})
-        self.assertFalse(hasattr(s, "evil")); self.assertEqual((s.js, s.persist, s.fullscreen), (True, False, True))   # вход по умолчанию не сохраняется
+        self.assertFalse(hasattr(s, "evil")); self.assertEqual((s.js, s.persist, s.fullscreen), (True, False, True))
     def test_permission_text_mentions_key_facts(self):
         text = "\n".join(sp.describe_permissions(sp.parse_site({**self.GOOD, "permissions": {"js": False, "persist": True}})))
         for must in ("ru.wikipedia.org", "wikimedia.org", "выключен", "не шифруются", "камера", "загрузка файлов"): self.assertIn(must, text)

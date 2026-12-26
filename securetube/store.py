@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 import shutil
 import time
@@ -10,7 +11,7 @@ from typing import Dict, List, Optional, Tuple
 
 from .fsutil import atomic_write
 from .sitepolicy import MAX_SITES, Site, SiteError, parse_site, validate_domain
-from .util import VIDEO_EXTS, clean_title
+from .util import VIDEO_EXTS, clean_title, norm_path
 from .vault import Vault, VaultError
 
 
@@ -139,7 +140,6 @@ class Settings:
         self.file.write(json.dumps(self.data, ensure_ascii=False).encode("utf-8"))
 
 
-# ------------------------------------------------------------------ библиотека
 def make_item(path: str, *, owned: bool, orig: str = "", title: str = "", size: int = 0) -> dict:
     return {"id": new_id(), "title": title or clean_title(path), "path": str(path),
             "owned": bool(owned), "orig": orig or str(path), "added": time.time(),
@@ -161,7 +161,11 @@ def _norm_item(raw) -> Optional[dict]:
         if isinstance(v, bool) and t is not bool:
             v = base[k]
         base[k] = v if isinstance(v, t) else base[k]
-    base["id"] = raw.get("id") if isinstance(raw.get("id"), str) and raw.get("id") else base["id"]
+    raw_id = raw.get("id")
+    if isinstance(raw_id, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,64}", raw_id):
+        base["id"] = raw_id
+    else:
+        base["id"] = new_id()
     return base if base["path"] else None
 
 
@@ -191,13 +195,12 @@ class Library:
         obj = {"v": 1, "cats": self.categories, "items": list(self.items.values())}
         self.file.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
-    # --- элементы
     def has_orig(self, orig: str) -> bool:
-        key = os.path.normcase(orig)
-        return any(os.path.normcase(i["orig"]) == key for i in self.items.values())
+        key = norm_path(orig)
+        return any(norm_path(i["orig"]) == key for i in self.items.values())
 
     def orig_set(self) -> set:
-        return {os.path.normcase(i["orig"]) for i in self.items.values()}
+        return {norm_path(i["orig"]) for i in self.items.values()}
 
     def add(self, item: dict) -> None:
         self.items[item["id"]] = item
@@ -205,7 +208,6 @@ class Library:
     def remove(self, item_id: str) -> Optional[dict]:
         return self.items.pop(item_id, None)
 
-    # --- категории
     def add_category(self, name: str) -> Optional[str]:
         name = " ".join(name.split())[:40]
         if not name or any(name.casefold() == c.casefold() for c in self.categories):
@@ -232,7 +234,6 @@ class Library:
             if it["cat"] == name:
                 it["cat"] = ""
 
-    # --- восстановление: файлы в папке библиотеки, которых нет в индексе
     def adopt_orphans(self, media_dir: Path) -> List[dict]:
         known = {Path(i["path"]).name.casefold() for i in self.items.values() if i["owned"]}
         out = []

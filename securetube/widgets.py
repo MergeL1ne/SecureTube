@@ -22,7 +22,7 @@ def icon_button(name: str, tip: str = "", size: int = 40, icon_px: int = 22,
     b = QPushButton()
     b.setObjectName(obj)
     b.setIcon(icon(name, color or C["text"], icon_px))
-    if track:                       # иконка перекрашивается при смене темы
+    if track:
         _TRACKED.append((weakref.ref(b), name, color, icon_px))
     b.setIconSize(QSize(icon_px, icon_px))
     b.setFixedSize(size, size)

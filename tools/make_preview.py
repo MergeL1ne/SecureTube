@@ -1,4 +1,5 @@
 import sys
+import tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -37,14 +38,23 @@ def card(d, ox, oy, t, font):
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
-    m = ExtensionManager(Path("/tmp/_x"), [root / "extensions"]); m.scan()
+    m = ExtensionManager(Path(tempfile.gettempdir()) / "_securetube_preview", [root / "extensions"]); m.scan()
     themes = m.ordered_themes(); rows = (len(themes) + COLS - 1) // COLS
     img = Image.new("RGB", ((COLS * (W + GAP) + GAP) * S, (rows * (H + GAP) + GAP) * S), (18, 19, 24))
     d = ImageDraw.Draw(img)
-    try:
-        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12 * S)
-    except OSError:
-        font = ImageFont.load_default()
+    font = None
+    for name in ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf",
+                 "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        try:
+            font = ImageFont.truetype(name, 12 * S)
+            break
+        except OSError:
+            continue
+    if font is None:
+        try:
+            font = ImageFont.load_default(size=12 * S)
+        except TypeError:
+            font = ImageFont.load_default()
     for i, t in enumerate(themes):
         r, c = divmod(i, COLS)
         card(d, GAP + c * (W + GAP), GAP + r * (H + GAP), t, font)

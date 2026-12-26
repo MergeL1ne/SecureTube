@@ -226,7 +226,6 @@ class ExtensionsPage(QScrollArea):
         tab_row.addWidget(self.tabs)
         tab_row.addStretch(1)
         col.addLayout(tab_row)
-        # --- темы
         tp = QWidget()
         tl = QVBoxLayout(tp)
         tl.setContentsMargins(0, 0, 0, 0)
@@ -252,7 +251,6 @@ class ExtensionsPage(QScrollArea):
         tl.addStretch(1)
         col.addWidget(tp)
 
-        # --- акценты
         ap = QWidget()
         al = QVBoxLayout(ap)
         al.setContentsMargins(0, 0, 0, 0)
@@ -266,7 +264,6 @@ class ExtensionsPage(QScrollArea):
         col.addWidget(ap)
         ap.hide()
 
-        # --- управление
         mp = QWidget()
         ml = QVBoxLayout(mp)
         ml.setContentsMargins(0, 0, 0, 0)
@@ -323,7 +320,6 @@ class ExtensionsPage(QScrollArea):
         row.addWidget(b, 0, Qt.AlignmentFlag.AlignVCenter)
         lay.addLayout(row)
 
-    # --- состояние
     def _tab(self, key: str) -> None:
         idx = {"themes": 0, "accents": 1, "manage": 2}[key]
         for i, pg in enumerate(self._pages):

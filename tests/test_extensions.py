@@ -31,8 +31,8 @@ class T(unittest.TestCase):
 
     def test_validation_rejects_bad_input(self):
         bad = [
-            {**GOOD, "colors": {**GOOD["colors"], "bg": "#fff"}},                                   # короткий цвет
-            {**GOOD, "colors": {**GOOD["colors"], "bg": "#101010;} QWidget{background:red"}},       # попытка внедрить QSS
+            {**GOOD, "colors": {**GOOD["colors"], "bg": "#fff"}},
+            {**GOOD, "colors": {**GOOD["colors"], "bg": "#101010;} QWidget{background:red"}},
             {**GOOD, "colors": {**GOOD["colors"], "text": "url(http://evil)"}},
             {**GOOD, "id": "../../evil"}, {**GOOD, "id": "UPPER"}, {**GOOD, "id": ""},
             {**GOOD, "name": "x" * 100}, {**GOOD, "name": ""}, {**GOOD, "radius": "big"}, {**GOOD, "radius": True},
@@ -53,7 +53,6 @@ class T(unittest.TestCase):
         th, ac, errs = ex.parse_document(json.dumps({"type": "pack", "themes": [GOOD, {"id": "bad"}], "accents": [{"id": "a", "name": "A", "accent": "#123456"}, {"id": "b"}]}).encode())
         self.assertEqual((len(th), len(ac), len(errs)), (1, 1, 2))
 
-    # ---- поставляемый набор
     def test_shipped_pack(self):
         self.m.scan(); themes = self.m.ordered_themes()
         self.assertGreaterEqual(len(themes), 60); self.assertEqual(self.m.errors, [])
@@ -64,7 +63,7 @@ class T(unittest.TestCase):
         self.m.scan(); weak = []
         for t in self.m.ordered_themes():
             c = t.colors
-            if t.source == "builtin":      # фирменная тема из первой версии: белый на розовом ≈3,4:1, оставлена как есть
+            if t.source == "builtin":
                 continue
             if ex.contrast(c["text"], c["bg"]) < 7 or ex.contrast(c["text"], c["panel"]) < 6.5 or ex.contrast(c["on_accent"], c["accent"]) < 4.5 or ex.contrast(c["accent"], c["bg"]) < 3:
                 weak.append(t.id)
@@ -76,12 +75,11 @@ class T(unittest.TestCase):
             for t in self.m.ordered_themes()[:5]:
                 c = ex.with_accent(t.colors, a.accent, a.accent2); self.assertTrue(all(ex.HEX.match(v) for v in c.values()))
 
-    # ---- установка пользователя
     def test_install_theme_and_use(self):
         self.m.scan(); n0 = len(self.m.themes); done = self.m.install_file(self.doc(GOOD))
         self.assertEqual(done, ["тема «Моя»"]); self.assertEqual(len(self.m.themes), n0 + 1)
         self.assertEqual(self.m.theme("mine").source, "user"); self.assertTrue((self.root / "user/themes/mine.json").exists())
-        m2 = ex.ExtensionManager(self.root / "user", [ROOT / "extensions"]); m2.scan(); self.assertIn("mine", m2.themes)   # переживает перезапуск
+        m2 = ex.ExtensionManager(self.root / "user", [ROOT / "extensions"]); m2.scan(); self.assertIn("mine", m2.themes)
     def test_install_normalizes_file(self):
         self.m.install_file(self.doc({**GOOD, "evil": "<script>", "colors": {**GOOD["colors"], "hax": "#000000"}}))
         saved = json.loads((self.root / "user/themes/mine.json").read_text(encoding="utf-8"))

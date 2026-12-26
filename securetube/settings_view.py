@@ -148,7 +148,6 @@ class SettingsPage(QScrollArea):
         self.changed.emit(key, value)
         self._update_enabled()
 
-    # --- синхронизация со значениями
     def sync(self) -> None:
         for key, w in self._ctl.items():
             v = self.settings.get(key)

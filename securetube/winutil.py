@@ -36,7 +36,7 @@ def dark_titlebar(hwnd: int, caption_hex: str = "#13151B", text_hex: str = "#EDE
     try:
         if not _dwm(hwnd, 20, 1 if dark else 0):
             _dwm(hwnd, 19, 1 if dark else 0)
-        _dwm(hwnd, 35, bgr(caption_hex))      # цвет заголовка (Windows 11)
+        _dwm(hwnd, 35, bgr(caption_hex))
         _dwm(hwnd, 36, bgr(text_hex))
     except Exception:
         pass

@@ -5,7 +5,7 @@ import os
 try:
     from cryptography.exceptions import InvalidTag
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-except Exception as _e:  # pragma: no cover
+except Exception as _e:
     AESGCM = None
     InvalidTag = Exception
     _IMPORT_ERROR = _e

@@ -10,10 +10,10 @@ from . import importer
 
 
 class ImportWorker(QThread):
-    progress = Signal(int, int, str, float)     # номер, всего, имя, доля текущего файла
-    imported = Signal(object)                   # новый элемент библиотеки (dict)
-    skipped = Signal(str)                       # уже в библиотеке
-    failed = Signal(str, str)                   # имя, причина
+    progress = Signal(int, int, str, float)
+    imported = Signal(object)
+    skipped = Signal(str)
+    failed = Signal(str, str)
 
     def __init__(self, files: List[Path], known: set, mode: str, media_dir: Path,
                  delete_original: bool, parent=None):

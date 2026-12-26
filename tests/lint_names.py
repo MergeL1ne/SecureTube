@@ -17,7 +17,6 @@ def check(path):
     src = Path(path).read_text(encoding="utf-8"); tree = ast.parse(src)
     problems = []
     module_names = set(); targets(tree, module_names)
-    # имена, определённые на уровне модуля (включая вложенные в функции Store — грубо, но безопасно)
     imported = {}
     for n in tree.body:
         if isinstance(n, (ast.Import, ast.ImportFrom)):

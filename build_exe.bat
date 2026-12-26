@@ -1,8 +1,6 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-REM  build_exe.bat           - быстрый запуск (папка), рекомендуется
-REM  build_exe.bat onefile   - один файл SecureTube.exe (стартует медленнее)
 set MODE=--onedir
 if /i "%~1"=="onefile" set MODE=--onefile
 if not exist .venv\Scripts\python.exe call install.bat
