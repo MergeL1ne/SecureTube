@@ -11,6 +11,6 @@ if exist "%DEST%" attrib -h -s "%DEST%\_internal" >nul 2>nul
 if exist "%DEST%" rmdir /s /q "%DEST%"
 del /q "%USERPROFILE%\Desktop\SecureTube.lnk" >nul 2>nul
 del /q "%APPDATA%\Microsoft\Windows\Start Menu\Programs\SecureTube.lnk" >nul 2>nul
-echo Программа и ярлыки удалены. Видео и настройки сохранены в %LOCALAPPDATA%\SecureTube.
-echo Чтобы удалить и их, удалите эту папку вручную (она скрытая).
+echo The app and shortcuts have been removed. Videos and settings are kept in %LOCALAPPDATA%\SecureTube.
+echo To remove them as well, delete that folder manually (it is hidden).
 pause

@@ -17,13 +17,13 @@ if not exist "%SRC_DIR%" copy /y "%SRC_ONE%" "%DEST%\SecureTube.exe" >nul
 attrib +h +s "%DEST%\_internal" >nul 2>nul
 start "" /wait "%DEST%\SecureTube.exe" --make-shortcut
 if errorlevel 1 goto noshortcut
-echo Готово: программа в "%DEST%", ярлык на рабочем столе и в меню Пуск.
-echo Ваши видео и настройки лежат отдельно: %LOCALAPPDATA%\SecureTube (скрытая папка), обновление их не трогает.
-echo Если раньше стоял XXXtube, его данные перенесутся автоматически при первом запуске.
+echo Done: the app is in "%DEST%", with shortcuts on the Desktop and in the Start menu.
+echo Your videos and settings are stored separately: %LOCALAPPDATA%\SecureTube (a hidden folder); updates do not touch them.
+echo If XXXtube was installed previously, its data will be migrated automatically on first launch.
 exit /b 0
 :nobuild
-echo Сначала соберите программу: build_exe.bat
+echo Build the app first: build_exe.bat
 exit /b 1
 :noshortcut
-echo Программа установлена, но ярлык создать не удалось. Создайте его в программе: Настройки - Ярлык на рабочем столе.
+echo The app is installed, but the shortcut could not be created. Create it in the app: Settings - Desktop shortcut.
 exit /b 0
